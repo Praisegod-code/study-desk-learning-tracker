@@ -1,5 +1,5 @@
 "use strict";
-const SUPABASE_URL = "https://ddywvrihumxgoduxgblg.supabase.co/rest/v1/";
+const SUPABASE_URL = "https://ddywvrihumxgoduxgblg.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_bT5pMkNctrn6PruZese1Fw_WNUxqjZj";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);

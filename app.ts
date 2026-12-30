@@ -1,4 +1,4 @@
-const SUPABASE_URL = "https://ddywvrihumxgoduxgblg.supabase.co/rest/v1/";
+const SUPABASE_URL = "https://ddywvrihumxgoduxgblg.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_bT5pMkNctrn6PruZese1Fw_WNUxqjZj";
 
 type Difficulty = "quick" | "deep";
