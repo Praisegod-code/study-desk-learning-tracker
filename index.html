@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Study Desk — Learning Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Auth Gate (Shown when signed out) -->
+  <section id="auth-screen" class="auth-screen">
+    <div class="auth-card">
+      <p class="eyebrow-dark">NORRVA Learning Lab</p>
+      <h1 class="auth-title">Study Desk</h1>
+      <p class="auth-sub">Sign in or create your own profile to keep your study cards, progress, and proof notes synced.</p>
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" id="tab-signin" class="auth-tab active">Sign in</button>
+        <button type="button" id="tab-signup" class="auth-tab">Create profile</button>
+      </div>
+
+      <form id="auth-form" class="auth-form">
+        <input
+          type="text"
+          id="auth-name"
+          placeholder="Your display name"
+          autocomplete="name"
+          hidden
+        />
+        <input
+          type="email"
+          id="auth-email"
+          placeholder="Email address"
+          required
+          autocomplete="email"
+        />
+        <input
+          type="password"
+          id="auth-password"
+          placeholder="Password (min 6 characters)"
+          minlength="6"
+          required
+          autocomplete="current-password"
+        />
+        <p id="auth-status" class="auth-status" role="status"></p>
+        <button type="submit" id="auth-submit-btn" class="btn-primary-orange">Sign in</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Main Workspace (Shown when signed in) -->
+  <div id="app-workspace" class="workspace" hidden>
+    <aside class="sidebar">
+      <div class="brand-card">
+        <div class="brand-head">
+          <div>
+            <p class="eyebrow">Learning Lab</p>
+            <h1>Study Desk</h1>
+          </div>
+          <button type="button" id="signout-btn" class="ghost-light-btn" title="Sign out">Sign out</button>
+        </div>
+
+        <div class="profile-pill">
+          <div id="profile-avatar" class="avatar">U</div>
+          <div class="profile-meta">
+            <span id="profile-name" class="profile-name">Learner</span>
+            <span id="profile-email" class="profile-email">user@example.com</span>
+          </div>
+        </div>
+
+        <div class="progress-summary">
+          <div class="progress-stats">
+            <span id="stat-ratio" class="stat-ratio">0 / 0</span>
+            <span id="progress-label" class="progress-pct">0% mastered</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <section class="panel composer-card" aria-label="Add a learning task">
+        <form id="task-form">
+          <div class="quick-row">
+            <input
+              type="text"
+              id="task-input"
+              placeholder="What are you learning?"
+              required
+              autocomplete="off"
+            />
+            <button type="submit" class="add-btn">Add</button>
+          </div>
+
+          <button type="button" id="toggle-details-btn" class="details-toggle" aria-expanded="false">
+            + Optional details &amp; reminder
+          </button>
+
+          <div id="details-panel" class="details-panel" hidden>
+            <input
+              type="text"
+              id="topic-input"
+              placeholder="Topic (optional, e.g. TypeScript)"
+              maxlength="18"
+              autocomplete="off"
+            />
+            <select id="difficulty-select" aria-label="Study session length">
+              <option value="quick">Quick · 15m</option>
+              <option value="deep">Deep · 45m+</option>
+            </select>
+            <label class="reminder-toggle">
+              <input type="checkbox" id="reminder-enabled" />
+              <span>Set reminder</span>
+            </label>
+            <input type="datetime-local" id="reminder-input" disabled />
+          </div>
+        </form>
+      </section>
+
+      <section class="panel topics-card" aria-label="Filter by topic">
+        <h2>Topics</h2>
+        <div id="topic-filters" class="topic-filters"></div>
+      </section>
+    </aside>
+
+    <main class="main-board">
+      <section id="reminder-banner" class="reminder-banner" hidden aria-live="polite"></section>
+      <section class="spotlight" id="spotlight" aria-label="Currently studying"></section>
+
+      <section class="board-grid" aria-label="Learning board">
+        <div class="board-col">
+          <div class="col-header">
+            <span class="col-title">Up Next</span>
+            <span class="col-count" id="active-count">0</span>
+          </div>
+          <div class="card-stack" id="active-list"></div>
+        </div>
+
+        <div class="board-col col-done">
+          <div class="col-header">
+            <span class="col-title">Mastered</span>
+            <span class="col-count" id="done-count">0</span>
+          </div>
+          <div class="card-stack" id="done-list"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 3-Mode Proof Modal: Writing | Dictation (STT) | Audio -->
+  <div id="proof-modal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="proof-task-title">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow-dark">Proof of Learning</p>
+          <h2 id="proof-task-title">Explain what you learned</h2>
+        </div>
+        <button type="button" id="close-proof-btn" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+
+      <div class="mode-tabs" role="tablist">
+        <button type="button" class="mode-tab active" data-mode="writing">Writing</button>
+        <button type="button" class="mode-tab" data-mode="dictation">Dictation (STT)</button>
+        <button type="button" class="mode-tab" data-mode="audio">Audio</button>
+      </div>
+
+      <div id="writing-panel" class="proof-panel">
+        <textarea
+          id="writing-input"
+          rows="5"
+          placeholder="Write what you learned in your own words..."
+        ></textarea>
+      </div>
+
+      <div id="dictation-panel" class="proof-panel" hidden>
+        <div class="media-controls">
+          <button type="button" id="toggle-dictation-btn" class="btn-primary-orange btn-sm">Start speaking</button>
+          <span id="dictation-status" class="status-text">Ready to transcribe.</span>
+        </div>
+        <textarea
+          id="dictation-input"
+          rows="5"
+          placeholder="Spoken words will appear here..."
+        ></textarea>
+      </div>
+
+      <div id="audio-panel" class="proof-panel" hidden>
+        <div class="media-controls">
+          <button type="button" id="record-audio-btn" class="btn-primary-orange btn-sm">Record audio</button>
+          <button type="button" id="stop-audio-btn" class="card-btn" disabled>Stop</button>
+          <span id="audio-status" class="status-text">Record a voice note to listen back.</span>
+        </div>
+        <audio id="audio-playback" class="audio-player" controls hidden></audio>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" id="save-proof-btn" class="btn-finish">Save proof</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
