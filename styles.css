@@ -859,3 +859,89 @@ input::placeholder, textarea::placeholder { color: #6b857b; }
   background-origin: border-box;
   background-clip: padding-box, border-box;
 }
+/* === INSTALL BTN & CHATBOT FRESH MINT === */
+#pwa-install-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: #10B981 !important;
+  color: #FFFFFF !important;
+  border: 1px solid #059669 !important;
+  font-weight: 700 !important;
+  font-size: 13px;
+  box-shadow: 0 3px 0 #047857 !important;
+  cursor: pointer;
+}
+#pwa-install-btn:hover {
+  background: #059669 !important;
+  transform: translateY(-1px);
+}
+#pwa-install-btn[hidden] {
+  display: none !important;
+}
+
+/* Tutor chatbot drawer */
+.tutor-drawer,
+#tutor-drawer,
+.drawer {
+  background: #FFFFFF !important;
+  color: #102A22 !important;
+  border-left: 1px solid #D1FAE5 !important;
+  box-shadow: -8px 0 28px rgba(16, 42, 34, 0.1) !important;
+}
+.tutor-header,
+.tutor-drawer header,
+#tutor-drawer header {
+  background: #F4FBF7 !important;
+  color: #102A22 !important;
+  border-bottom: 1px solid #D1FAE5 !important;
+}
+.tutor-messages,
+.tutor-body {
+  background: #F4FBF7 !important;
+  color: #102A22 !important;
+}
+.tutor-msg,
+.chat-msg,
+.message {
+  border-radius: 12px !important;
+  padding: 10px 12px !important;
+  line-height: 1.45 !important;
+}
+.tutor-msg.assistant,
+.chat-msg.assistant,
+.message.assistant {
+  background: #FFFFFF !important;
+  color: #102A22 !important;
+  border: 1px solid #D1FAE5 !important;
+}
+.tutor-msg.user,
+.chat-msg.user,
+.message.user {
+  background: #10B981 !important;
+  color: #FFFFFF !important;
+  border: 1px solid #059669 !important;
+}
+.tutor-input-row,
+.tutor-footer,
+.tutor-form {
+  background: #FFFFFF !important;
+  border-top: 1px solid #D1FAE5 !important;
+}
+.tutor-drawer textarea,
+.tutor-drawer input,
+#tutor-drawer textarea,
+#tutor-drawer input {
+  background: #F4FBF7 !important;
+  color: #102A22 !important;
+  border: 1px solid #B7E4CE !important;
+}
+.tutor-drawer button[type="submit"],
+#tutor-send-btn {
+  background: #10B981 !important;
+  color: #FFFFFF !important;
+  border: 1px solid #059669 !important;
+  font-weight: 700 !important;
+}
