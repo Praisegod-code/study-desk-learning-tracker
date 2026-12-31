@@ -70,7 +70,19 @@
     });
 
     const dueBtn = document.querySelector('[data-sd-filter="due"]');
-    if (dueBtn) dueBtn.textContent = `Due (${dueCount})`;  document.querySelectorAll("[data-sd-filter]").forEach((btn) => { btn.classList.toggle("is-active", btn.getAttribute("data-sd-filter") === state.filter); }); }  function updateSessionPill() { const pill = document.getElementById("sd-session-pill"); if (!pill) return; const t = ensureToday(); const masteredNow = document.querySelectorAll(".study-card.is-done").length; pill.textContent = `Today: ${t.sprints} sprint${t.sprints === 1 ? "" : "s"} · ${masteredNow} mastered`;
+    if (dueBtn) dueBtn.textContent = `Due (${dueCount})`;
+
+    document.querySelectorAll("[data-sd-filter]").forEach((btn) => {
+      btn.classList.toggle("is-active", btn.getAttribute("data-sd-filter") === state.filter);
+    });
+  }
+
+  function updateSessionPill() {
+    const pill = document.getElementById("sd-session-pill");
+    if (!pill) return;
+    const t = ensureToday();
+    const masteredNow = document.querySelectorAll(".study-card.is-done").length;
+    pill.textContent = `Today: ${t.sprints} sprint${t.sprints === 1 ? "" : "s"} · ${masteredNow} mastered`;
   }
 
   function openTutorWithCard(title) {
@@ -89,7 +101,7 @@
       "#tutor-drawer textarea, .tutor-drawer textarea, #tutor-drawer input[type='text'], .tutor-drawer input[type='text']"
     );
     if (input) {
-      input.value = `Quiz me briefly on "\${title}" and give one crisp takeaway.`;
+      input.value = `Quiz me briefly on "${title}" and give one crisp takeaway.`;
       input.focus();
       input.dispatchEvent(new Event("input", { bubbles: true }));
     }
@@ -98,19 +110,33 @@
   function exportMarkdown() {
     const cards = Array.from(document.querySelectorAll(".study-card"));
     const lines = [
-      `# Study Desk Snapshot (\${todayKey()})`,
+      `# Study Desk Snapshot (${todayKey()})`,
       "",
     ];
 
     const active = cards.filter((c) => !c.classList.contains("is-done"));
     const mastered = cards.filter((c) => c.classList.contains("is-done"));
 
-    lines.push(`## Mastered (${mastered.length})`, ""); mastered.forEach((c) => { const key = getCardKey(c); const title = (c.querySelector("h3, h4, .card-title, .mastered-head")?.textContent \vert{}\vert{} key).trim(); const conf = state.confidence[key] ? ` [Confidence: ${state.confidence[key]}]` : "";
-      lines.push(`- **\${title}**${conf}`); });  lines.push("", `## Active (${active.length})`, "");
+    lines.push(`## Mastered (${mastered.length})`, "");
+    mastered.forEach((c) => {
+      const key = getCardKey(c);
+      const title = (c.querySelector("h3, h4, .card-title, .mastered-head")?.textContent || key).trim();
+      const conf = state.confidence[key] ? ` [Confidence: ${state.confidence[key]}]` : "";
+      lines.push(`- **${title}**${conf}`);
+    });
+
+    lines.push("", `## Active (${active.length})`, "");
     active.forEach((c) => {
       const key = getCardKey(c);
       const title = (c.querySelector("h3, h4, .card-title")?.textContent || key).trim();
-      lines.push(`- ${title}`); });  const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" }); const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = `study-desk-${todayKey()}.md`;
+      lines.push(`- ${title}`);
+    });
+
+    const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `study-desk-${todayKey()}.md`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -187,7 +213,7 @@
         b.type = "button";
         b.className = "sd-conf-btn" + (state.confidence[key] === lvl ? " is-selected" : "");
         b.textContent = lvl;
-        b.title = `Confidence: \${lvl}`;
+        b.title = `Confidence: ${lvl}`;
         b.addEventListener("click", (e) => {
           e.stopPropagation();
           state.confidence[key] = lvl;

@@ -945,3 +945,85 @@ input::placeholder, textarea::placeholder { color: #6b857b; }
   border: 1px solid #059669 !important;
   font-weight: 700 !important;
 }
+
+/* === STUDY DESK UPGRADE BAR === */
+.sd-upgrade-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 24px;
+  background: #FFFFFF;
+  border-bottom: 1px solid #D1FAE5;
+}
+.sd-filters, .sd-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.sd-chip {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid #B7E4CE;
+  background: #F4FBF7;
+  color: #102A22;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sd-chip.is-active {
+  background: #10B981;
+  color: #FFFFFF;
+  border-color: #059669;
+}
+.sd-session-pill {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #D1FAE5;
+  color: #102A22;
+  font-size: 12px;
+  font-weight: 600;
+}
+.sd-card-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #D1FAE5;
+}
+.sd-mini-btn {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid #10B981;
+  background: #F4FBF7;
+  color: #102A22;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sd-mini-btn:hover {
+  background: #D1FAE5;
+}
+.sd-conf-group {
+  display: inline-flex;
+  gap: 4px;
+}
+.sd-conf-btn {
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid #B7E4CE;
+  background: #FFFFFF;
+  color: #436459;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sd-conf-btn.is-selected {
+  background: #A3E635;
+  color: #102A22;
+  border-color: #84CC16;
+}
