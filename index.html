@@ -3,19 +3,25 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Study Desk — Learning Lab</title>
+  <title>Study Desk — Focus Board</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- Auth Gate (Shown when signed out) -->
+  <!-- Auth Gate -->
   <section id="auth-screen" class="auth-screen">
     <div class="auth-card">
-      <p class="eyebrow-dark">NORRVA Learning Lab</p>
-      <h1 class="auth-title">Study Desk</h1>
-      <p class="auth-sub">Sign in or create your own profile to keep your study cards, progress, and proof notes synced.</p>
+      <p class="eyebrow">Study Desk</p>
+      <h1 class="auth-title">Lock in your learning.</h1>
+      <p class="auth-sub">Sign in to sync your cards, mastery streak, and proof notes across devices.</p>
+
+      <button type="button" id="google-signin-btn" class="btn-google">
+        Continue with Google
+      </button>
+
+      <div class="auth-divider"><span>or continue with email</span></div>
 
       <div class="auth-tabs" role="tablist">
         <button type="button" id="tab-signin" class="auth-tab active">Sign in</button>
@@ -26,7 +32,7 @@
         <input
           type="text"
           id="auth-name"
-          placeholder="Your display name"
+          placeholder="Display name"
           autocomplete="name"
           hidden
         />
@@ -46,106 +52,73 @@
           autocomplete="current-password"
         />
         <p id="auth-status" class="auth-status" role="status"></p>
-        <button type="submit" id="auth-submit-btn" class="btn-primary-orange">Sign in</button>
+        <button type="submit" id="auth-submit-btn" class="btn-volt">Sign in</button>
       </form>
     </div>
   </section>
 
-  <!-- Main Workspace (Shown when signed in) -->
+  <!-- Main Workspace -->
   <div id="app-workspace" class="workspace" hidden>
-    <aside class="sidebar">
-      <div class="brand-card">
-        <div class="brand-head">
-          <div>
-            <p class="eyebrow">Learning Lab</p>
-            <h1>Study Desk</h1>
-          </div>
-          <button type="button" id="signout-btn" class="ghost-light-btn" title="Sign out">Sign out</button>
-        </div>
-
-        <div class="profile-pill">
-          <div id="profile-avatar" class="avatar">U</div>
-          <div class="profile-meta">
-            <span id="profile-name" class="profile-name">Learner</span>
-            <span id="profile-email" class="profile-email">user@example.com</span>
-          </div>
-        </div>
-
-        <div class="progress-summary">
-          <div class="progress-stats">
-            <span id="stat-ratio" class="stat-ratio">0 / 0</span>
-            <span id="progress-label" class="progress-pct">0% mastered</span>
-          </div>
-          <div class="progress-track">
-            <div class="progress-fill" id="progress-fill"></div>
-          </div>
-        </div>
+    <header class="topbar">
+      <div class="brand-group">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-name">Study Desk</span>
       </div>
 
-      <section class="panel composer-card" aria-label="Add a learning task">
-        <form id="task-form">
-          <div class="quick-row">
-            <input
-              type="text"
-              id="task-input"
-              placeholder="What are you learning?"
-              required
-              autocomplete="off"
-            />
-            <button type="submit" class="add-btn">Add</button>
-          </div>
-
-          <button type="button" id="toggle-details-btn" class="details-toggle" aria-expanded="false">
-            + Optional details &amp; reminder
-          </button>
-
-          <div id="details-panel" class="details-panel" hidden>
-            <input
-              type="text"
-              id="topic-input"
-              placeholder="Topic (optional, e.g. TypeScript)"
-              maxlength="18"
-              autocomplete="off"
-            />
-            <select id="difficulty-select" aria-label="Study session length">
-              <option value="quick">Quick · 15m</option>
-              <option value="deep">Deep · 45m+</option>
-            </select>
-            <label class="reminder-toggle">
-              <input type="checkbox" id="reminder-enabled" />
-              <span>Set reminder</span>
-            </label>
-            <input type="datetime-local" id="reminder-input" disabled />
-          </div>
-        </form>
-      </section>
-
-      <section class="panel topics-card" aria-label="Filter by topic">
-        <h2>Topics</h2>
-        <div id="topic-filters" class="topic-filters"></div>
-      </section>
-    </aside>
-
-    <main class="main-board">
-      <section id="reminder-banner" class="reminder-banner" hidden aria-live="polite"></section>
-      <section class="spotlight" id="spotlight" aria-label="Currently studying"></section>
-
-      <section class="board-grid" aria-label="Learning board">
-        <div class="board-col">
-          <div class="col-header">
-            <span class="col-title">Up Next</span>
-            <span class="col-count" id="active-count">0</span>
-          </div>
-          <div class="card-stack" id="active-list"></div>
+      <div class="topbar-right">
+        <div class="streak-pill" title="Mastered cards">
+          <span class="xp-bolt">⚡</span>
+          <span id="xp-count">0 XP</span>
         </div>
 
-        <div class="board-col col-done">
-          <div class="col-header">
-            <span class="col-title">Mastered</span>
-            <span class="col-count" id="done-count">0</span>
-          </div>
-          <div class="card-stack" id="done-list"></div>
+        <div class="profile-chip">
+          <div id="profile-avatar" class="avatar">U</div>
+          <span id="profile-name" class="profile-name">Learner</span>
         </div>
+
+        <button type="button" id="signout-btn" class="ghost-btn">Sign out</button>
+      </div>
+    </header>
+
+    <section class="composer-wrap">
+      <form id="task-form" class="composer-form">
+        <input
+          type="text"
+          id="task-input"
+          placeholder="What are you learning next? Press Enter to add..."
+          required
+          autocomplete="off"
+        />
+        <button type="submit" class="btn-volt add-btn">Add</button>
+      </form>
+
+      <div class="progress-wrap">
+        <div class="progress-meta">
+          <span id="stat-ratio" class="stat-ratio">0 / 0 mastered</span>
+          <span id="progress-label" class="progress-pct">0%</span>
+        </div>
+        <div class="progress-track" id="progress-track">
+          <div class="progress-fill" id="progress-fill"></div>
+          <div class="spark-layer" id="spark-layer" aria-hidden="true"></div>
+        </div>
+      </div>
+    </section>
+
+    <main class="board-grid" aria-label="Learning board">
+      <section class="board-col">
+        <div class="col-header">
+          <span class="col-title">Up Next</span>
+          <span class="col-count" id="active-count">0</span>
+        </div>
+        <div class="card-stack" id="active-list"></div>
+      </section>
+
+      <section class="board-col col-done">
+        <div class="col-header">
+          <span class="col-title">Mastered</span>
+          <span class="col-count col-count-volt" id="done-count">0</span>
+        </div>
+        <div class="card-stack" id="done-list"></div>
       </section>
     </main>
   </div>
@@ -155,7 +128,7 @@
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="proof-task-title">
       <div class="modal-head">
         <div>
-          <p class="eyebrow-dark">Proof of Learning</p>
+          <p class="eyebrow">Proof of Learning</p>
           <h2 id="proof-task-title">Explain what you learned</h2>
         </div>
         <button type="button" id="close-proof-btn" class="icon-btn" aria-label="Close">✕</button>
@@ -171,13 +144,13 @@
         <textarea
           id="writing-input"
           rows="5"
-          placeholder="Write what you learned in your own words..."
+          placeholder="Explain this concept in your own words..."
         ></textarea>
       </div>
 
       <div id="dictation-panel" class="proof-panel" hidden>
         <div class="media-controls">
-          <button type="button" id="toggle-dictation-btn" class="btn-primary-orange btn-sm">Start speaking</button>
+          <button type="button" id="toggle-dictation-btn" class="btn-volt btn-sm">Start speaking</button>
           <span id="dictation-status" class="status-text">Ready to transcribe.</span>
         </div>
         <textarea
@@ -189,15 +162,15 @@
 
       <div id="audio-panel" class="proof-panel" hidden>
         <div class="media-controls">
-          <button type="button" id="record-audio-btn" class="btn-primary-orange btn-sm">Record audio</button>
+          <button type="button" id="record-audio-btn" class="btn-volt btn-sm">Record audio</button>
           <button type="button" id="stop-audio-btn" class="card-btn" disabled>Stop</button>
-          <span id="audio-status" class="status-text">Record a voice note to listen back.</span>
+          <span id="audio-status" class="status-text">Record a voice note to play back.</span>
         </div>
         <audio id="audio-playback" class="audio-player" controls hidden></audio>
       </div>
 
       <div class="modal-footer">
-        <button type="button" id="save-proof-btn" class="btn-finish">Save proof</button>
+        <button type="button" id="save-proof-btn" class="btn-volt">Save proof</button>
       </div>
     </div>
   </div>
