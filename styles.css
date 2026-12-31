@@ -838,69 +838,95 @@ input::placeholder, textarea::placeholder { color: #5d6577; }
 /* === STUDY DESK FRESH MINT THEME === */
 :root {
   --bg: #F4FBF7;
-  --surface: #FFFFFF;
+  --surface: #F4FBF7;
   --card: #FFFFFF;
   --border: #D1FAE5;
+  --hairline: rgba(16, 42, 34, 0.12);
   --text: #102A22;
   --muted: #436459;
-  --accent: #10B981;
-  --accent-lime: #A3E635;
-  --accent-mint: #D1FAE5;
-  --accent-berry: #EC4899;
+  --emerald: #10B981;
+  --lime: #A3E635;
+  --mint: #D1FAE5;
+  --berry: #EC4899;
 }
 
-html, body {
+/* Primary Surfaces */
+html, body, .board, .columns, .column, .lane, .col {
   background: #F4FBF7 !important;
   color: #102A22 !important;
 }
 
+.column, .lane, .col {
+  border: 1px solid #D1FAE5 !important;
+  box-shadow: none !important;
+}
+
 .study-card,
-.column,
 .modal,
 .drawer,
 .tutor-drawer,
 .recall-gate {
   background: #FFFFFF !important;
   color: #102A22 !important;
-  border: 1px solid #C6F0DA !important;
-  box-shadow: 0 8px 24px rgba(16, 42, 34, 0.06), 0 2px 0 rgba(16, 185, 129, 0.08) !important;
+  border: 1px solid #D1FAE5 !important;
+  box-shadow: 0 6px 20px rgba(16, 42, 34, 0.06) !important;
 }
 
+/* Typography & Muted Icons (No dark fills) */
 .study-card h3,
 .study-card h4,
 .mastered-head,
-.recall-gate strong {
+.recall-gate strong,
+.card-title,
+h1, h2, h3, h4 {
   color: #102A22 !important;
 }
 
 .col-empty,
 .study-card p,
 .meta,
-.subtitle {
+.subtitle,
+.muted,
+.icon-muted {
   color: #436459 !important;
 }
 
+/* Primary Pops */
 .btn-primary,
-.recall-unlock-btn {
+.recall-unlock-btn,
+button.primary {
   background: #10B981 !important;
   color: #FFFFFF !important;
   border: 1px solid #059669 !important;
   font-weight: 700 !important;
   box-shadow: 0 3px 0 #047857 !important;
-  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
 }
 
 .btn-primary:hover,
-.recall-unlock-btn:hover {
+.recall-unlock-btn:hover,
+button.primary:hover {
   background: #059669 !important;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 0 #047857 !important;
 }
 
-.btn-ghost {
-  background: #F4FBF7 !important;
+.badge-highlight,
+.highlight,
+.tag-lime,
+.sprint-pill.is-running {
+  background: #A3E635 !important;
   color: #102A22 !important;
-  border: 1px solid #B7E4CE !important;
+  border: 1px solid #84CC16 !important;
+  font-weight: 700 !important;
+}
+
+.badge-active,
+.status-badge.active,
+.xp-badge,
+.badge-xp,
+.pill-xp {
+  background: #EC4899 !important;
+  color: #FFFFFF !important;
+  border: 1px solid #DB2777 !important;
+  font-weight: 700 !important;
 }
 
 .sprint-pill {
@@ -908,13 +934,6 @@ html, body {
   color: #102A22 !important;
   border: 1px solid #10B981 !important;
   font-weight: 600 !important;
-}
-
-.badge-active,
-.status-badge.active {
-  background: #EC4899 !important;
-  color: #FFFFFF !important;
-  border-color: #EC4899 !important;
 }
 
 .study-card.is-focusing {
@@ -926,10 +945,57 @@ html, body {
   background-clip: padding-box, border-box !important;
 }
 
-.recall-gate-input {
+/* Fix hover-only action bug on MASTERED cards */
+.study-card.is-done .card-actions,
+.study-card.is-done .mastered-actions,
+.study-card.is-done .actions,
+.study-card.is-done button,
+.study-card .card-actions,
+.study-card .mastered-actions {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  transform: none !important;
+}
+
+.study-card.is-done button,
+.study-card.is-done .btn-ghost,
+.study-card.is-done .btn-secondary {
   background: #F4FBF7 !important;
   color: #102A22 !important;
   border: 1px solid #B7E4CE !important;
+  box-shadow: none !important;
+  font-weight: 600 !important;
+}
+
+.study-card.is-done button:hover,
+.study-card.is-done .btn-ghost:hover,
+.study-card.is-done .btn-secondary:hover {
+  background: #D1FAE5 !important;
+  border-color: #10B981 !important;
+}
+
+/* Stop long titles & user name from truncating awkwardly */
+.study-card .card-title,
+.study-card h3,
+.study-card h4,
+.mastered-head,
+.user-name,
+.profile-name,
+header .title,
+header .name {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: unset !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+  line-height: 1.3 !important;
+}
+
+.recall-gate-input {
+  background: #F4FBF7 !important;
+  color: #102A22 !important;
+  border: 1px solid #D1FAE5 !important;
 }
 
 .recall-gate-input:focus {
