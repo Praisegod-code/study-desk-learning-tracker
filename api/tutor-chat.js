@@ -65,13 +65,13 @@ module.exports = async function handler(req, res) {
     return res.status(400).json({ error: "Messages are required." });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = (process.env.GEMINI_API_KEY || "").trim();
   if (!apiKey) {
     return res.status(200).json({
       reply:
         action === "summarize_proof"
           ? buildFallbackSummary(messages)
-          : "GEMINI_API_KEY isn't set in Vercel yet. Try explaining that idea in one sentence—what's the main catch?",
+          : "GEMINI_API_KEY isn't set in Vercel yet.",
       fallback: true,
     });
   }
@@ -107,7 +107,7 @@ module.exports = async function handler(req, res) {
   try {
     let response = await callGemini(
       apiKey,
-      "gemini-3.8-flash",
+      "gemini-2.5-flash",
       systemText,
       contents,
       action === "summarize_proof" ? 220 : 280,
@@ -117,7 +117,7 @@ module.exports = async function handler(req, res) {
     if (response.status === 429 || response.status === 404) {
       response = await callGemini(
         apiKey,
-        "gemini-3.5-flash-lite",
+        "gemini-2.0-flash",
         systemText,
         contents,
         action === "summarize_proof" ? 220 : 280,
@@ -125,14 +125,13 @@ module.exports = async function handler(req, res) {
       );
     }
 
-    if (response.status === 429) {
-      return res.status(429).json({ error: "Rate limit hit. Wait a moment and retry." });
-    }
-
     if (!response.ok) {
+      const errText = await response.text();
       return res.status(200).json({
         reply: buildFallbackSummary(messages) || "Tutor unavailable right now.",
         fallback: true,
+        debugStatus: response.status,
+        debugError: errText.slice(0, 300),
       });
     }
 
@@ -148,10 +147,11 @@ module.exports = async function handler(req, res) {
       reply: reply || buildFallbackSummary(messages) || "Try stating the core idea in one line.",
       fallback: !rawReply,
     });
-  } catch {
+  } catch (err) {
     return res.status(200).json({
       reply: buildFallbackSummary(messages) || "Network hiccup—your draft is still safe.",
       fallback: true,
+      debugError: String(err && err.message ? err.message : err),
     });
   }
 };
