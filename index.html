@@ -17,10 +17,7 @@
       <h1 class="auth-title">Lock in your learning.</h1>
       <p class="auth-sub">Sign in to sync your cards, mastery streak, and proof notes across devices.</p>
 
-      <button type="button" id="google-signin-btn" class="btn-google">
-        Continue with Google
-      </button>
-
+      <button type="button" id="google-signin-btn" class="btn-google">Continue with Google</button>
       <div class="auth-divider"><span>or continue with email</span></div>
 
       <div class="auth-tabs" role="tablist">
@@ -47,16 +44,19 @@
       </div>
 
       <div class="topbar-right">
+        <button type="button" id="receipt-btn" class="ghost-btn" title="Share mastery receipt">Receipt</button>
+        <div class="streak-pill" title="Consecutive proof days">
+          <span>🔥</span>
+          <span id="streak-count">0d</span>
+        </div>
         <div class="streak-pill" title="Mastered XP">
           <span>⚡</span>
           <span id="xp-count">0 XP</span>
         </div>
-
         <div class="profile-chip" id="profile-chip" title="Account">
           <div id="profile-avatar" class="avatar">U</div>
           <span id="profile-name" class="profile-name">Learner</span>
         </div>
-
         <button type="button" id="signout-btn" class="ghost-btn" aria-label="Sign out">
           <span class="signout-text">Sign out</span>
           <span class="signout-icon" aria-hidden="true">↪</span>
@@ -70,13 +70,20 @@
           <input
             type="text"
             id="task-input"
-            placeholder="What are you learning next?"
+            placeholder="Learn next..."
             required
             autocomplete="off"
           />
-          <button type="button" id="toggle-link-btn" class="attach-btn" title="Attach source link" aria-expanded="false">
-            + Link
-          </button>
+          <button type="button" id="toggle-link-btn" class="attach-btn" aria-expanded="false">+ Link</button>
+          <label class="attach-btn file-label" title="Attach PDF, DOC, PPT, MP3/MP4, or image">
+            📎 Attach
+            <input
+              type="file"
+              id="attachment-input"
+              accept=".pdf,.doc,.docx,.ppt,.pptx,.mp3,.mp4,.png,.jpg,.jpeg,.webp"
+              hidden
+            />
+          </label>
           <button type="submit" class="btn-volt add-btn">Add</button>
         </div>
 
@@ -84,9 +91,14 @@
           <input
             type="url"
             id="source-url-input"
-            placeholder="https://... (article, YouTube video, or PDF link)"
+            placeholder="https://... (article, YouTube, or lecture link)"
             autocomplete="off"
           />
+        </div>
+
+        <div id="file-chip-row" class="file-chip-row" hidden>
+          <span id="file-chip-label" class="source-pill"></span>
+          <button type="button" id="clear-file-btn" class="card-btn delete-btn">Remove</button>
         </div>
       </form>
 
@@ -121,16 +133,14 @@
     </main>
   </div>
 
-  <!-- 3-Mode Proof Modal: Writing | Dictation | Audio -->
+  <!-- 3-Mode Proof Modal -->
   <div id="proof-modal" class="modal-backdrop" hidden>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="proof-task-title">
       <div class="modal-head">
         <div>
           <p class="eyebrow">Proof of Learning</p>
           <h2 id="proof-task-title">Explain what you learned</h2>
-          <a id="proof-source-link" class="proof-source-link" href="#" target="_blank" rel="noopener noreferrer" hidden>
-            Open source ↗
-          </a>
+          <a id="proof-source-link" class="proof-source-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Open source ↗</a>
         </div>
         <button type="button" id="close-proof-btn" class="icon-btn" aria-label="Close">✕</button>
       </div>
@@ -143,11 +153,7 @@
         </div>
 
         <div id="writing-panel" class="proof-panel">
-          <textarea
-            id="writing-input"
-            rows="4"
-            placeholder="Summarize what clicked in your own words..."
-          ></textarea>
+          <textarea id="writing-input" rows="4" placeholder="Summarize what clicked in your own words..."></textarea>
         </div>
 
         <div id="dictation-panel" class="proof-panel" hidden>
@@ -155,11 +161,7 @@
             <button type="button" id="toggle-dictation-btn" class="btn-volt btn-sm">Start speaking</button>
             <span id="dictation-status" class="status-text">Ready to transcribe.</span>
           </div>
-          <textarea
-            id="dictation-input"
-            rows="4"
-            placeholder="Spoken words appear here (you can edit too)..."
-          ></textarea>
+          <textarea id="dictation-input" rows="4" placeholder="Spoken words appear here..."></textarea>
         </div>
 
         <div id="audio-panel" class="proof-panel" hidden>
@@ -178,6 +180,25 @@
 
       <div class="modal-footer">
         <button type="button" id="save-proof-btn" class="btn-volt" disabled>Save &amp; Master</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Receipt Modal -->
+  <div id="receipt-modal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="receipt-title">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow">Mastery Receipt</p>
+          <h2 id="receipt-title">Session Summary</h2>
+        </div>
+        <button type="button" id="close-receipt-btn" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <pre id="receipt-text" class="receipt-box"></pre>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="copy-receipt-btn" class="btn-volt">Copy receipt</button>
       </div>
     </div>
   </div>

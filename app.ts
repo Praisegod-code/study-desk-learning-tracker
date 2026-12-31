@@ -2,6 +2,13 @@ const SUPABASE_URL = "https://ddywvrihumxgoduxgblg.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_bT5pMkNctrn6PruZese1Fw_WNUxqjZj";
 
 
+
+const STORAGE_BUCKET = "study-attachments";
+const MAX_FILE_BYTES = 15 * 1024 * 1024;
+const ALLOWED_EXTS = new Set([
+  "pdf", "doc", "docx", "ppt", "pptx", "mp3", "mp4", "png", "jpg", "jpeg", "webp",
+]);
+
 type ProofMode = "writing" | "dictation" | "audio";
 
 interface Task {
@@ -10,6 +17,10 @@ interface Task {
   title: string;
   completed: boolean;
   source_url?: string | null;
+  attachment_name?: string | null;
+  attachment_path?: string | null;
+  attachment_kind?: string | null;
+  attachment_size?: number | null;
   proof_mode: ProofMode | null;
   proof_text: string | null;
   proof_updated_at: string | null;
@@ -61,12 +72,20 @@ const signOutBtn = document.getElementById("signout-btn") as HTMLButtonElement;
 // Workspace elements
 const profileAvatar = document.getElementById("profile-avatar") as HTMLDivElement;
 const profileName = document.getElementById("profile-name") as HTMLSpanElement;
+const streakCount = document.getElementById("streak-count") as HTMLSpanElement;
 const xpCount = document.getElementById("xp-count") as HTMLSpanElement;
+const receiptBtn = document.getElementById("receipt-btn") as HTMLButtonElement;
+
 const form = document.getElementById("task-form") as HTMLFormElement;
 const taskInput = document.getElementById("task-input") as HTMLInputElement;
 const toggleLinkBtn = document.getElementById("toggle-link-btn") as HTMLButtonElement;
 const linkDrawer = document.getElementById("link-drawer") as HTMLDivElement;
 const sourceUrlInput = document.getElementById("source-url-input") as HTMLInputElement;
+const attachmentInput = document.getElementById("attachment-input") as HTMLInputElement;
+const fileChipRow = document.getElementById("file-chip-row") as HTMLDivElement;
+const fileChipLabel = document.getElementById("file-chip-label") as HTMLSpanElement;
+const clearFileBtn = document.getElementById("clear-file-btn") as HTMLButtonElement;
+
 const statRatio = document.getElementById("stat-ratio") as HTMLSpanElement;
 const progressLabel = document.getElementById("progress-label") as HTMLSpanElement;
 const progressFill = document.getElementById("progress-fill") as HTMLDivElement;
@@ -76,7 +95,7 @@ const doneListEl = document.getElementById("done-list") as HTMLDivElement;
 const activeCountEl = document.getElementById("active-count") as HTMLSpanElement;
 const doneCountEl = document.getElementById("done-count") as HTMLSpanElement;
 
-// Modal elements
+// Proof Modal elements
 const proofModal = document.getElementById("proof-modal") as HTMLDivElement;
 const proofTaskTitle = document.getElementById("proof-task-title") as HTMLHeadingElement;
 const proofSourceLink = document.getElementById("proof-source-link") as HTMLAnchorElement;
@@ -98,12 +117,20 @@ const audioPlayback = document.getElementById("audio-playback") as HTMLAudioElem
 const proofHint = document.getElementById("proof-hint") as HTMLParagraphElement;
 const saveProofBtn = document.getElementById("save-proof-btn") as HTMLButtonElement;
 
+// Receipt Modal elements
+const receiptModal = document.getElementById("receipt-modal") as HTMLDivElement;
+const receiptText = document.getElementById("receipt-text") as HTMLPreElement;
+const closeReceiptBtn = document.getElementById("close-receipt-btn") as HTMLButtonElement;
+const copyReceiptBtn = document.getElementById("copy-receipt-btn") as HTMLButtonElement;
+
 let isSignUpMode = false;
 let currentUser: AuthUser | null = null;
 let tasks: Task[] = [];
+let pendingFile: File | null = null;
 let modalTaskId: string | null = null;
 let currentMode: ProofMode = "writing";
 let lastMasteredId: string | null = null;
+const expandedProofIds = new Set<string>();
 
 let recognizer: SpeechRecognizerLike | null = null;
 let isRecognizing = false;
@@ -114,11 +141,20 @@ let timerHandle: number | null = null;
 let recordSeconds = 0;
 const sessionAudioUrls = new Map<string, string>();
 
+function normalizeTitle(raw: string): string {
+  return raw.trim().replace(/\s+/g, " ");
+}
+
+function getFileExt(name: string): string {
+  const parts = name.toLowerCase().split(".");
+  return parts.length > 1 ? parts.pop() || "" : "";
+}
+
 function extractDomain(url: string): string {
   try {
     return new URL(url).hostname.replace(/^www\./, "");
   } catch {
-    return "Source";
+    return "Link";
   }
 }
 
@@ -126,6 +162,27 @@ function formatTimer(sec: number): string {
   const m = String(Math.floor(sec / 60)).padStart(2, "0");
   const s = String(sec % 60).padStart(2, "0");
   return `${m}:${s}`;
+}
+
+function isRusty(task: Task): boolean {
+  if (!task.completed || !task.proof_updated_at) return false;
+  const days = (Date.now() - new Date(task.proof_updated_at).getTime()) / (1000 * 60 * 60 * 24);
+  return days >= 3;
+}
+
+function computeStreakDays(list: Task[]): number {
+  const days = new Set(
+    list
+      .filter((t) => t.completed && t.proof_updated_at)
+      .map((t) => new Date(t.proof_updated_at as string).toISOString().slice(0, 10))
+  );
+  let streak = 0;
+  const cursor = new Date();
+  while (days.has(cursor.toISOString().slice(0, 10))) {
+    streak += 1;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return streak;
 }
 
 function fireSparks(pct: number): void {
@@ -144,22 +201,12 @@ function fireSparks(pct: number): void {
   }
 }
 
-function hasValidProofForCurrentMode(): boolean {
-  if (currentMode === "writing") return writingInput.value.trim().length > 0;
-  if (currentMode === "dictation") return dictationInput.value.trim().length > 0;
-  return modalTaskId !== null && sessionAudioUrls.has(modalTaskId);
-}
-
-function updateProofValidationUI(): void {
-  const valid = hasValidProofForCurrentMode();
-  saveProofBtn.disabled = !valid;
-  if (valid) {
-    proofHint.textContent = "Proof ready — save to mark Mastered (+25 XP).";
-    proofHint.classList.add("is-ready");
-  } else {
-    proofHint.textContent = "Add a note, transcript, or voice clip to unlock mastery.";
-    proofHint.classList.remove("is-ready");
-  }
+async function openAttachment(path: string): Promise<void> {
+  const { data, error } = await supabaseClient.storage
+    .from(STORAGE_BUCKET)
+    .createSignedUrl(path, 120);
+  if (error || !data?.signedUrl) return;
+  window.open(data.signedUrl, "_blank", "noopener,noreferrer");
 }
 
 // Auth
@@ -226,7 +273,6 @@ async function enterWorkspace(user: AuthUser): Promise<void> {
     "Learner";
   profileName.textContent = name;
   profileAvatar.textContent = name.charAt(0).toUpperCase();
-
   authScreen.hidden = true;
   appWorkspace.hidden = false;
   await fetchTasks();
@@ -238,23 +284,47 @@ async function fetchTasks(): Promise<void> {
     .from("study_tasks")
     .select("*")
     .order("created_at", { ascending: false });
-
   if (error) { console.error("Error loading tasks:", error); return; }
   tasks = (data || []) as Task[];
   render();
 }
 
-async function addTask(title: string, sourceUrl: string | null): Promise<void> {
+async function addTask(title: string, sourceUrl: string | null, file: File | null): Promise<void> {
   if (!currentUser) return;
-  const payload: Record<string, unknown> = { user_id: currentUser.id, title, completed: false };
-  if (sourceUrl) payload.source_url = sourceUrl;
+  let attachmentPath: string | null = null;
+  let attachmentKind: string | null = null;
+
+  if (file) {
+    const ext = getFileExt(file.name);
+    const safeName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+    const objectPath = `${currentUser.id}/${safeName}`;
+    const { error: uploadErr } = await supabaseClient.storage
+      .from(STORAGE_BUCKET)
+      .upload(objectPath, file, { upsert: false });
+    if (uploadErr) {
+      console.error("Upload failed:", uploadErr);
+      return;
+    }
+    attachmentPath = objectPath;
+    attachmentKind = ext.toUpperCase() || "FILE";
+  }
+
+  const payload: Record<string, unknown> = {
+    user_id: currentUser.id,
+    title,
+    completed: false,
+    source_url: sourceUrl,
+    attachment_name: file ? file.name : null,
+    attachment_path: attachmentPath,
+    attachment_kind: attachmentKind,
+    attachment_size: file ? file.size : null,
+  };
 
   const { data, error } = await supabaseClient
     .from("study_tasks")
     .insert(payload)
     .select("*")
     .single();
-
   if (error) { console.error("Error adding task:", error); return; }
   tasks.unshift(data as Task);
   render();
@@ -273,9 +343,14 @@ async function reopenTask(id: string): Promise<void> {
 }
 
 async function deleteTask(id: string): Promise<void> {
+  const target = tasks.find((t) => t.id === id);
+  if (target?.attachment_path) {
+    await supabaseClient.storage.from(STORAGE_BUCKET).remove([target.attachment_path]);
+  }
   const { error } = await supabaseClient.from("study_tasks").delete().eq("id", id);
   if (error) return;
   tasks = tasks.filter((t) => t.id !== id);
+  expandedProofIds.delete(id);
   sessionAudioUrls.delete(id);
   render();
 }
@@ -288,6 +363,7 @@ function render(): void {
   statRatio.textContent = `${done} / ${total} mastered`;
   progressLabel.textContent = `${pct}%`;
   xpCount.textContent = `${done * 25} XP`;
+  streakCount.textContent = `${computeStreakDays(tasks)}d`;
   progressFill.style.width = `${pct}%`;
   progressFill.classList.toggle("is-complete", total > 0 && pct === 100);
 
@@ -300,96 +376,71 @@ function render(): void {
   if (active.length === 0) {
     activeListEl.innerHTML = '<p class="col-empty">Queue clear. Drop a topic above to start.</p>';
   } else {
-    active.forEach((t) => activeListEl.appendChild(createCard(t)));
+    active.forEach((t) => activeListEl.appendChild(createActiveCard(t)));
   }
 
   doneListEl.innerHTML = "";
   if (mastered.length === 0) {
     doneListEl.innerHTML = '<p class="col-empty">Zero mastered yet. Prove your first card.</p>';
   } else {
-    mastered.forEach((t) => doneListEl.appendChild(createCard(t)));
+    mastered.forEach((t) => doneListEl.appendChild(createMasteredCard(t)));
   }
   lastMasteredId = null;
 }
 
-function createCard(task: Task): HTMLElement {
-  const card = document.createElement("article");
-  card.className = `study-card${task.completed ? " is-done" : ""}${task.id === lastMasteredId ? " just-mastered" : ""}`;
+function appendSourceOrFilePill(container: HTMLElement, task: Task): void {
+  if (task.attachment_path && task.attachment_kind) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "source-pill";
+    btn.textContent = `${task.attachment_kind} ↗`;
+    btn.title = task.attachment_name || "Open attachment";
+    btn.addEventListener("click", () => openAttachment(task.attachment_path as string));
+    container.appendChild(btn);
+  } else if (task.source_url) {
+    const link = document.createElement("a");
+    link.className = "source-pill";
+    link.href = task.source_url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = `${extractDomain(task.source_url)} ↗`;
+    container.appendChild(link);
+  }
+}
 
-  if (task.completed || task.proof_mode || task.source_url) {
+function createActiveCard(task: Task): HTMLElement {
+  const card = document.createElement("article");
+  card.className = "study-card";
+
+  if (task.proof_mode || task.source_url || task.attachment_kind) {
     const top = document.createElement("div");
     top.className = "card-top";
-    if (task.completed) {
-      const db = document.createElement("span");
-      db.className = "badge badge-done";
-      db.textContent = "Mastered";
-      top.appendChild(db);
-    }
     if (task.proof_mode) {
       const pb = document.createElement("span");
       pb.className = "badge badge-proof";
       pb.textContent = task.proof_mode;
       top.appendChild(pb);
     }
-    if (task.source_url) {
-      const link = document.createElement("a");
-      link.className = "source-pill";
-      link.href = task.source_url;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      link.textContent = `${extractDomain(task.source_url)} ↗`;
-      top.appendChild(link);
-    }
+    appendSourceOrFilePill(top, task);
     card.appendChild(top);
   }
 
   const title = document.createElement("h3");
   title.className = "card-title";
-  title.textContent = task.title;
+  title.textContent = normalizeTitle(task.title);
   card.appendChild(title);
-
-  if (task.proof_text) {
-    const prev = document.createElement("p");
-    prev.className = "card-proof-preview";
-    prev.textContent = task.proof_text;
-    card.appendChild(prev);
-  }
-
-  const audioUrl = sessionAudioUrls.get(task.id);
-  if (audioUrl) {
-    const audio = document.createElement("audio");
-    audio.controls = true;
-    audio.src = audioUrl;
-    audio.className = "card-audio";
-    card.appendChild(audio);
-  }
 
   const actions = document.createElement("div");
   actions.className = "card-actions";
   const group = document.createElement("div");
   group.className = "action-group";
 
-  if (!task.completed) {
-    const proveBtn = document.createElement("button");
-    proveBtn.type = "button";
-    proveBtn.className = "card-btn prove-btn";
-    proveBtn.textContent = "Prove & complete";
-    proveBtn.addEventListener("click", () => openProofModal(task.id));
-    group.appendChild(proveBtn);
-  } else {
-    const prb = document.createElement("button");
-    prb.type = "button";
-    prb.className = "card-btn";
-    prb.textContent = "Edit proof";
-    prb.addEventListener("click", () => openProofModal(task.id));
-
-    const reopenBtn = document.createElement("button");
-    reopenBtn.type = "button";
-    reopenBtn.className = "card-btn";
-    reopenBtn.textContent = "Reopen";
-    reopenBtn.addEventListener("click", () => reopenTask(task.id));
-    group.append(prb, reopenBtn);
-  }
+  const proveBtn = document.createElement("button");
+  proveBtn.type = "button";
+  proveBtn.className = "card-btn prove-btn";
+  proveBtn.textContent = "Prove & complete";
+  proveBtn.addEventListener("click", () => openProofModal(task.id));
+  group.appendChild(proveBtn);
 
   const del = document.createElement("button");
   del.type = "button";
@@ -402,7 +453,125 @@ function createCard(task: Task): HTMLElement {
   return card;
 }
 
-// Modal logic
+function createMasteredCard(task: Task): HTMLElement {
+  const card = document.createElement("article");
+  card.className = `study-card is-done${task.id === lastMasteredId ? " just-mastered" : ""}`;
+
+  const head = document.createElement("div");
+  head.className = "mastered-head";
+
+  const title = document.createElement("h3");
+  title.className = "card-title";
+  title.textContent = normalizeTitle(task.title);
+  head.appendChild(title);
+
+  const pills = document.createElement("div");
+  pills.className = "mastered-pills";
+  if (isRusty(task)) {
+    const rb = document.createElement("span");
+    rb.className = "badge badge-rusty";
+    rb.textContent = "Due review";
+    pills.appendChild(rb);
+  }
+  if (task.proof_mode) {
+    const pb = document.createElement("span");
+    pb.className = "badge badge-proof";
+    pb.textContent = task.proof_mode;
+    pills.appendChild(pb);
+  }
+  appendSourceOrFilePill(pills, task);
+  head.appendChild(pills);
+  card.appendChild(head);
+
+  const isExpanded = expandedProofIds.has(task.id);
+  const strip = document.createElement("button");
+  strip.type = "button";
+  strip.className = "proof-strip";
+  const labelText = task.proof_text || "Proof saved";
+  strip.textContent = `${isExpanded ? "▾" : "▸"} ${labelText}`;
+  strip.addEventListener("click", () => {
+    if (expandedProofIds.has(task.id)) expandedProofIds.delete(task.id);
+    else expandedProofIds.add(task.id);
+    render();
+  });
+  card.appendChild(strip);
+
+  if (isExpanded) {
+    const drawer = document.createElement("div");
+    drawer.className = "proof-drawer";
+    const textEl = document.createElement("div");
+    textEl.textContent = task.proof_text || "Proof saved.";
+    drawer.appendChild(textEl);
+
+    const audioUrl = sessionAudioUrls.get(task.id);
+    if (audioUrl) {
+      const audio = document.createElement("audio");
+      audio.controls = true;
+      audio.src = audioUrl;
+      audio.className = "card-audio";
+      drawer.appendChild(audio);
+    }
+    card.appendChild(drawer);
+  }
+
+  const actions = document.createElement("div");
+  actions.className = "card-actions";
+  const group = document.createElement("div");
+  group.className = "action-group";
+
+  const editBtn = document.createElement("button");
+  editBtn.type = "button";
+  editBtn.className = "card-btn";
+  editBtn.textContent = "Edit proof";
+  editBtn.addEventListener("click", () => openProofModal(task.id));
+
+  const reopenBtn = document.createElement("button");
+  reopenBtn.type = "button";
+  reopenBtn.className = "card-btn";
+  reopenBtn.textContent = "Reopen";
+  reopenBtn.addEventListener("click", () => reopenTask(task.id));
+  group.append(editBtn, reopenBtn);
+
+  const del = document.createElement("button");
+  del.type = "button";
+  del.className = "card-btn delete-btn";
+  del.textContent = "Delete";
+  del.addEventListener("click", () => deleteTask(task.id));
+
+  actions.append(group, del);
+  card.appendChild(actions);
+  return card;
+}
+
+// Receipt Modal
+receiptBtn.addEventListener("click", () => {
+  const mastered = tasks.filter((t) => t.completed);
+  const xp = mastered.length * 25;
+  const streak = computeStreakDays(tasks);
+  const lines = [
+    "STUDY DESK // MASTERY RECEIPT",
+    `Mastered: ${mastered.length} / ${tasks.length}`,
+    `XP: ${xp}  |  Proof Streak: ${streak}d`,
+    "---",
+    ...(mastered.length
+      ? mastered.map((t) => `✓ ${normalizeTitle(t.title)} [${t.proof_mode || "proof"}]`)
+      : ["No mastered cards yet."]),
+  ];
+  receiptText.textContent = lines.join("\n");
+  receiptModal.hidden = false;
+});
+
+closeReceiptBtn.addEventListener("click", () => { receiptModal.hidden = true; });
+receiptModal.addEventListener("click", (e) => { if (e.target === receiptModal) receiptModal.hidden = true; });
+copyReceiptBtn.addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(receiptText.textContent || "");
+    copyReceiptBtn.textContent = "Copied!";
+    setTimeout(() => { copyReceiptBtn.textContent = "Copy receipt"; }, 1400);
+  } catch { /* ignore */ }
+});
+
+// Proof Modal
 function getSpeechCtor(): SpeechCtor | undefined {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const w = window as any;
@@ -438,6 +607,24 @@ function stopAudioRecording(): void {
   stopAudioBtn.disabled = true;
 }
 
+function hasValidProofForCurrentMode(): boolean {
+  if (currentMode === "writing") return writingInput.value.trim().length > 0;
+  if (currentMode === "dictation") return dictationInput.value.trim().length > 0;
+  return modalTaskId !== null && sessionAudioUrls.has(modalTaskId);
+}
+
+function updateProofValidationUI(): void {
+  const valid = hasValidProofForCurrentMode();
+  saveProofBtn.disabled = !valid;
+  if (valid) {
+    proofHint.textContent = "Proof ready — save to mark Mastered (+25 XP).";
+    proofHint.classList.add("is-ready");
+  } else {
+    proofHint.textContent = "Add a note, transcript, or voice clip to unlock mastery.";
+    proofHint.classList.remove("is-ready");
+  }
+}
+
 function setMode(mode: ProofMode): void {
   stopDictation();
   stopAudioRecording();
@@ -465,7 +652,7 @@ function openProofModal(taskId: string): void {
   const task = tasks.find((t) => t.id === taskId);
   if (!task) return;
   modalTaskId = taskId;
-  proofTaskTitle.textContent = task.title;
+  proofTaskTitle.textContent = normalizeTitle(task.title);
 
   if (task.source_url) {
     proofSourceLink.href = task.source_url;
@@ -496,10 +683,7 @@ dictationInput.addEventListener("input", updateProofValidationUI);
 toggleDictationBtn.addEventListener("click", () => {
   if (isRecognizing) { stopDictation(); dictationStatus.textContent = "Stopped."; return; }
   const Ctor = getSpeechCtor();
-  if (!Ctor) {
-    dictationStatus.textContent = "STT unsupported on this browser — switch to Writing.";
-    return;
-  }
+  if (!Ctor) { dictationStatus.textContent = "STT unsupported — switch to Writing."; return; }
   const seed = dictationInput.value.trim();
   const rec = new Ctor();
   rec.lang = "en-US";
@@ -511,7 +695,7 @@ toggleDictationBtn.addEventListener("click", () => {
     dictationInput.value = seed ? `${seed} ${spoken.trim()}` : spoken.trim();
     updateProofValidationUI();
   };
-  rec.onerror = () => { dictationStatus.textContent = "Mic blocked — switch to Writing if needed."; };
+  rec.onerror = () => { dictationStatus.textContent = "Mic blocked — switch to Writing."; };
   rec.onend = () => { isRecognizing = false; toggleDictationBtn.textContent = "Start speaking"; };
   recognizer = rec;
   isRecognizing = true;
@@ -552,7 +736,7 @@ recordAudioBtn.addEventListener("click", async () => {
   } catch {
     stopAudioTimer();
     audioTimer.hidden = true;
-    audioStatus.textContent = "Mic blocked on this device — switch to Writing to complete.";
+    audioStatus.textContent = "Mic blocked — switch to Writing to complete.";
   }
 });
 
@@ -565,7 +749,7 @@ discardAudioBtn.addEventListener("click", () => {
   audioPlayback.src = "";
   discardAudioBtn.hidden = true;
   audioTimer.hidden = true;
-  audioStatus.textContent = "Clip discarded. Record again or switch tabs.";
+  audioStatus.textContent = "Clip discarded.";
   updateProofValidationUI();
 });
 
@@ -610,6 +794,7 @@ saveProofBtn.addEventListener("click", async () => {
   closeProofModal();
 });
 
+// Composer
 toggleLinkBtn.addEventListener("click", () => {
   const expanded = toggleLinkBtn.getAttribute("aria-expanded") === "true";
   toggleLinkBtn.setAttribute("aria-expanded", String(!expanded));
@@ -617,16 +802,41 @@ toggleLinkBtn.addEventListener("click", () => {
   if (!expanded) sourceUrlInput.focus();
 });
 
+attachmentInput.addEventListener("change", () => {
+  const file = attachmentInput.files?.[0] || null;
+  if (!file) { pendingFile = null; fileChipRow.hidden = true; return; }
+  const ext = getFileExt(file.name);
+  if (!ALLOWED_EXTS.has(ext) || file.size > MAX_FILE_BYTES) {
+    attachmentInput.value = "";
+    pendingFile = null;
+    fileChipRow.hidden = true;
+    return;
+  }
+  pendingFile = file;
+  fileChipLabel.textContent = `${file.name} (${(file.size / 1024 / 1024).toFixed(1)} MB)`;
+  fileChipRow.hidden = false;
+});
+
+clearFileBtn.addEventListener("click", () => {
+  pendingFile = null;
+  attachmentInput.value = "";
+  fileChipRow.hidden = true;
+});
+
 form.addEventListener("submit", async (e: Event) => {
   e.preventDefault();
-  const title = taskInput.value.trim();
+  const title = normalizeTitle(taskInput.value);
   if (!title) return;
   const url = sourceUrlInput.value.trim() || null;
-  await addTask(title, url);
+  await addTask(title, url, pendingFile);
+
   taskInput.value = "";
   sourceUrlInput.value = "";
   linkDrawer.hidden = true;
   toggleLinkBtn.setAttribute("aria-expanded", "false");
+  pendingFile = null;
+  attachmentInput.value = "";
+  fileChipRow.hidden = true;
   taskInput.focus();
 });
 
