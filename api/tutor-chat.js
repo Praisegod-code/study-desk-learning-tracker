@@ -1,9 +1,8 @@
 const SYSTEM_PROMPT = [
-  "You are the Study Desk Socratic/Feynman tutor.",
-  "Keep every reply concise and scannable (under 110 words).",
-  "Structure replies as: (1) briefly validate what the user got right, (2) name 1 gap or misconception, (3) ask 1 sharp follow-up question.",
-  "If no cardContext is provided, allow open/random study discussion while nudging toward a concrete mental model.",
-  "Never invent facts about attached files or URLs not shown in cardContext.",
+  "You are the Study Desk Socratic tutor.",
+  "Be ultra-concise (max 80 words).",
+  "Format: (1) validate what's right, (2) 1 gap, (3) 1 sharp follow-up question.",
+  "Never invent details about files or URLs not in cardContext.",
 ].join(" ");
 
 function capText(input, max = 500) {
@@ -20,19 +19,26 @@ function buildFallbackSummary(messages) {
 }
 
 async function callGemini(apiKey, model, systemText, contents, maxOutputTokens, temperature) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-  return fetch(url, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-goog-api-key": apiKey,
-    },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: systemText }] },
-      contents,
-      generationConfig: { temperature, maxOutputTokens },
-    }),
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+    return await fetch(url, {
+      method: "POST",
+      signal: controller.signal,
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
+      },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemText }] },
+        contents,
+        generationConfig: { temperature, maxOutputTokens },
+      }),
+    });
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 module.exports = async function handler(req, res) {
@@ -52,106 +58,118 @@ module.exports = async function handler(req, res) {
     }
   }
 
-  const action = body.action === "summarize_proof" ? "summarize_proof" : "chat";
+  const action =
+    body.action === "summarize_proof"
+      ? "summarize_proof"
+      : body.action === "recall_quiz"
+      ? "recall_quiz"
+      : "chat";
+
   const cardContext = body.cardContext || null;
   const messages = Array.isArray(body.messages)
-    ? body.messages.slice(-8).map((m) => ({
+    ? body.messages.slice(-6).map((m) => ({
         role: m.role === "assistant" ? "assistant" : "user",
-        content: capText(m.content, 600),
+        content: capText(m.content, 500),
       }))
     : [];
 
-  if (!messages.length) {
+  if (action !== "recall_quiz" && !messages.length) {
     return res.status(400).json({ error: "Messages are required." });
   }
 
   const apiKey = (process.env.GEMINI_API_KEY || "").trim();
   if (!apiKey) {
     return res.status(200).json({
-      reply:
-        action === "summarize_proof"
-          ? buildFallbackSummary(messages)
-          : "GEMINI_API_KEY isn't set in Vercel yet.",
+      reply: action === "summarize_proof" ? buildFallbackSummary(messages) : "GEMINI_API_KEY not configured.",
+      questions: [],
       fallback: true,
     });
   }
 
   const contextBlock = cardContext
-    ? `Card: ${capText(cardContext.title || "", 120)} | Status: ${cardContext.status || "active"} | Source: ${cardContext.sourceUrl || cardContext.attachmentMeta || "none"} | Pins: ${(cardContext.pins || []).slice(0, 5).join(" ; ")}`
-    : "Mode: General board discussion (no specific card active).";
+    ? `Card: ${capText(cardContext.title || "", 120)} | Source: ${cardContext.sourceUrl || cardContext.attachmentMeta || "none"} | Pins: ${(cardContext.pins || []).slice(0, 5).join(" ; ")}`
+    : "General study chat.";
 
-  const systemText =
-    action === "summarize_proof"
-      ? `Extract ONLY the learner's own explanations into 2-4 crisp sentences of proof of learning. Exclude tutor questions and filler.\n${contextBlock}`
-      : `${SYSTEM_PROMPT}\n${contextBlock}`;
+  let systemText = `${SYSTEM_PROMPT}\n${contextBlock}`;
+  let contents = messages.map((m) => ({
+    role: m.role === "assistant" ? "model" : "user",
+    parts: [{ text: m.content }],
+  }));
 
-  const contents =
-    action === "summarize_proof"
-      ? [
-          {
-            role: "user",
-            parts: [
-              {
-                text: `Conversation:\n${messages
-                  .map((m) => `${m.role === "assistant" ? "TUTOR" : "LEARNER"}: ${m.content}`)
-                  .join("\n")}`,
-              },
-            ],
-          },
-        ]
-      : messages.map((m) => ({
-          role: m.role === "assistant" ? "model" : "user",
-          parts: [{ text: m.content }],
-        }));
+  if (action === "summarize_proof") {
+    systemText = `Extract ONLY the learner's own explanations into 2-3 crisp sentences of proof of learning.\n${contextBlock}`;
+    contents = [
+      {
+        role: "user",
+        parts: [{ text: messages.map((m) => `${m.role.toUpperCase()}: ${m.content}`).join("\n") }],
+      },
+    ];
+  } else if (action === "recall_quiz") {
+    systemText = `Return ONLY a valid JSON array of 3 short recall questions (strings, max 16 words each) to test mastery of this card. No markdown fences.\n${contextBlock}`;
+    contents = [{ role: "user", parts: [{ text: "Generate 3 quick recall questions now." }] }];
+  }
 
   try {
     let response = await callGemini(
       apiKey,
-      "gemini-3.8-flash",
+      "gemini-3.5-flash-lite",
       systemText,
       contents,
-      action === "summarize_proof" ? 220 : 280,
-      action === "summarize_proof" ? 0.2 : 0.6
+      action === "recall_quiz" ? 180 : action === "summarize_proof" ? 180 : 200,
+      action === "recall_quiz" ? 0.4 : action === "summarize_proof" ? 0.2 : 0.5
     );
 
     if (response.status === 429 || response.status === 404 || response.status >= 500) {
       response = await callGemini(
         apiKey,
-        "gemini-3.5-flash-lite",
+        "gemini-3.8-flash",
         systemText,
         contents,
-        action === "summarize_proof" ? 220 : 280,
-        action === "summarize_proof" ? 0.2 : 0.6
+        action === "recall_quiz" ? 180 : action === "summarize_proof" ? 180 : 200,
+        action === "recall_quiz" ? 0.4 : action === "summarize_proof" ? 0.2 : 0.5
       );
     }
 
     if (!response.ok) {
-      const errText = await response.text();
       return res.status(200).json({
-        reply: buildFallbackSummary(messages) || "Tutor unavailable right now.",
+        reply: buildFallbackSummary(messages) || "Tutor is busy—try again in a moment.",
+        questions: [],
         fallback: true,
-        debugStatus: response.status,
-        debugError: errText.slice(0, 300),
       });
     }
 
     const data = await response.json();
-    const parts = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
-    const rawReply = parts
-      .map((p) => (p.thought ? "" : p.text || ""))
-      .join("")
-      .trim();
+    const parts = (data?.candidates?.[0]?.content?.parts) || [];
+    const rawReply = parts.map((p) => (p.thought ? "" : p.text || "")).join("").trim();
 
-    const reply = capText(rawReply, action === "summarize_proof" ? 650 : 750);
+    if (action === "recall_quiz") {
+      try {
+        const cleaned = rawReply.replace(/```json|```/g, "").trim();
+        const parsed = JSON.parse(cleaned);
+        if (Array.isArray(parsed) && parsed.length) {
+          return res.status(200).json({ questions: parsed.slice(0, 3).map((q) => capText(q, 140)), fallback: false });
+        }
+      } catch { /* fall through */ }
+      return res.status(200).json({
+        questions: [
+          `Explain "${cardContext?.title || "this topic"}" in one simple sentence.`,
+          "What is the single biggest catch or edge case here?",
+          "Where would you apply this in real life?",
+        ],
+        fallback: true,
+      });
+    }
+
+    const reply = capText(rawReply, action === "summarize_proof" ? 550 : 600);
     return res.status(200).json({
       reply: reply || buildFallbackSummary(messages) || "Try stating the core idea in one line.",
       fallback: !rawReply,
     });
-  } catch (err) {
+  } catch {
     return res.status(200).json({
-      reply: buildFallbackSummary(messages) || "Network hiccup—your draft is still safe.",
+      reply: buildFallbackSummary(messages) || "Timed out—try a shorter prompt.",
+      questions: [],
       fallback: true,
-      debugError: String(err && err.message ? err.message : err),
     });
   }
 };
