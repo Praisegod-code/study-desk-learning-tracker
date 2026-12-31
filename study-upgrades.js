@@ -113,65 +113,6 @@
     pill.textContent = `Today: ${t.sprints} sprint${t.sprints === 1 ? "" : "s"} · ${masteredNow} mastered`;
   }
 
-  function buildSnapshotPayload() {
-    const cards = Array.from(document.querySelectorAll(".study-card"));
-    const items = cards.map((card) => {
-      const key = getCardKey(card);
-      const { domProof, savedPins } = getCardProofOrNotes(card);
-      return {
-        key,
-        title: getCardTitle(card),
-        status: card.classList.contains("is-done") ? "mastered" : "active",
-        confidence: state.confidence[key] || null,
-        needsRevision: Boolean(state.needsRevision[key]),
-        proofUpdatedAt: getProofTimestamp(card),
-        proof: domProof,
-        pins: savedPins,
-      };
-    });
-    return {
-      exportedAt: new Date().toISOString(),
-      sessions: state.sessions,
-      cards: items,
-    };
-  }
-
-  function formatMarkdownSnapshot(payload) {
-    const lines = [`# Study Desk Snapshot (${todayKey()})`, ""];
-    const mastered = payload.cards.filter((c) => c.status === "mastered");
-    const active = payload.cards.filter((c) => c.status !== "mastered");
-
-    lines.push(`## Mastered (${mastered.length})`, "");
-    mastered.forEach((c) => {
-      const tags = [
-        c.confidence ? `Confidence: ${c.confidence}` : null,
-        c.needsRevision ? "Needs revision" : null,
-      ].filter(Boolean);
-      lines.push(`- **${c.title}**${tags.length ? ` (${tags.join(" · ")})` : ""}`);
-      if (c.proof) lines.push(`  - Proof: ${c.proof}`);
-      c.pins.forEach((p) => lines.push(`  - Pin: ${p}`));
-    });
-
-    lines.push("", `## Active (${active.length})`, "");
-    active.forEach((c) => {
-      lines.push(`- ${c.title}${c.needsRevision ? " *(Needs revision)*" : ""}`);
-      c.pins.forEach((p) => lines.push(`  - Pin: ${p}`));
-    });
-
-    return lines.join("\n");
-  }
-
-  function downloadFile(filename, content, mime) {
-    const blob = new Blob([content], { type: mime });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-  }
 
   function getTutorDrawer() {
     return document.querySelector("#tutor-drawer, .tutor-drawer");
@@ -279,9 +220,6 @@
       </div>
       <div class="sd-meta">
         <button type="button" id="sd-session-pill" class="sd-session-pill" title="View 7-day history">Today: 0 sprints · 0 mastered</button>
-        <button type="button" id="sd-copy-md-btn" class="sd-chip">Copy MD</button>
-        <button type="button" id="sd-export-md-btn" class="sd-chip">Export .md</button>
-        <button type="button" id="sd-export-json-btn" class="sd-chip">Export .json</button>
       </div>
     `;
 
@@ -313,24 +251,8 @@
 
     document.getElementById("sd-session-pill")?.addEventListener("click", toggleHistoryPopover);
 
-    document.getElementById("sd-copy-md-btn")?.addEventListener("click", async (e) => {
-      const md = formatMarkdownSnapshot(buildSnapshotPayload());
-      try {
-        await navigator.clipboard.writeText(md);
-        e.currentTarget.textContent = "Copied!";
-        setTimeout(() => { e.currentTarget.textContent = "Copy MD"; }, 1200);
-      } catch {}
-    });
 
-    document.getElementById("sd-export-md-btn")?.addEventListener("click", () => {
-      const md = formatMarkdownSnapshot(buildSnapshotPayload());
-      downloadFile(`study-desk-${todayKey()}.md`, md, "text/markdown;charset=utf-8");
-    });
 
-    document.getElementById("sd-export-json-btn")?.addEventListener("click", () => {
-      const json = JSON.stringify(buildSnapshotPayload(), null, 2);
-      downloadFile(`study-desk-${todayKey()}.json`, json, "application/json;charset=utf-8");
-    });
   }
 
   function enhanceCard(card) {
