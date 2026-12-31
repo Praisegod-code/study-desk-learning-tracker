@@ -151,7 +151,7 @@ export function createSprintAndGate(opts: {
             "What is one edge case or trap?",
             "How would you verify it works?",
           ];
-      listEl.innerHTML = `<ol>${qs.map((q) => `<li>\${q}</li>`).join("")}</ol>`;
+      listEl.innerHTML = `<ol>${qs.map((q) => `<li>${q}</li>`).join("")}</ol>`;
     } catch {
       listEl.innerHTML = `<ol><li>Summarize "${card.title}" in one sentence.</li><li>Name one catch.</li></ol>`;
     }
