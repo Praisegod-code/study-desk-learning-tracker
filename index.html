@@ -29,28 +29,9 @@
       </div>
 
       <form id="auth-form" class="auth-form">
-        <input
-          type="text"
-          id="auth-name"
-          placeholder="Display name"
-          autocomplete="name"
-          hidden
-        />
-        <input
-          type="email"
-          id="auth-email"
-          placeholder="Email address"
-          required
-          autocomplete="email"
-        />
-        <input
-          type="password"
-          id="auth-password"
-          placeholder="Password (min 6 characters)"
-          minlength="6"
-          required
-          autocomplete="current-password"
-        />
+        <input type="text" id="auth-name" placeholder="Display name" autocomplete="name" hidden />
+        <input type="email" id="auth-email" placeholder="Email address" required autocomplete="email" />
+        <input type="password" id="auth-password" placeholder="Password (min 6 characters)" minlength="6" required autocomplete="current-password" />
         <p id="auth-status" class="auth-status" role="status"></p>
         <button type="submit" id="auth-submit-btn" class="btn-volt">Sign in</button>
       </form>
@@ -66,30 +47,47 @@
       </div>
 
       <div class="topbar-right">
-        <div class="streak-pill" title="Mastered cards">
-          <span class="xp-bolt">⚡</span>
+        <div class="streak-pill" title="Mastered XP">
+          <span>⚡</span>
           <span id="xp-count">0 XP</span>
         </div>
 
-        <div class="profile-chip">
+        <div class="profile-chip" id="profile-chip" title="Account">
           <div id="profile-avatar" class="avatar">U</div>
           <span id="profile-name" class="profile-name">Learner</span>
         </div>
 
-        <button type="button" id="signout-btn" class="ghost-btn">Sign out</button>
+        <button type="button" id="signout-btn" class="ghost-btn" aria-label="Sign out">
+          <span class="signout-text">Sign out</span>
+          <span class="signout-icon" aria-hidden="true">↪</span>
+        </button>
       </div>
     </header>
 
     <section class="composer-wrap">
       <form id="task-form" class="composer-form">
-        <input
-          type="text"
-          id="task-input"
-          placeholder="What are you learning next? Press Enter to add..."
-          required
-          autocomplete="off"
-        />
-        <button type="submit" class="btn-volt add-btn">Add</button>
+        <div class="composer-main">
+          <input
+            type="text"
+            id="task-input"
+            placeholder="What are you learning next?"
+            required
+            autocomplete="off"
+          />
+          <button type="button" id="toggle-link-btn" class="attach-btn" title="Attach source link" aria-expanded="false">
+            + Link
+          </button>
+          <button type="submit" class="btn-volt add-btn">Add</button>
+        </div>
+
+        <div id="link-drawer" class="link-drawer" hidden>
+          <input
+            type="url"
+            id="source-url-input"
+            placeholder="https://... (article, YouTube video, or PDF link)"
+            autocomplete="off"
+          />
+        </div>
       </form>
 
       <div class="progress-wrap">
@@ -123,54 +121,63 @@
     </main>
   </div>
 
-  <!-- 3-Mode Proof Modal: Writing | Dictation (STT) | Audio -->
+  <!-- 3-Mode Proof Modal: Writing | Dictation | Audio -->
   <div id="proof-modal" class="modal-backdrop" hidden>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="proof-task-title">
       <div class="modal-head">
         <div>
           <p class="eyebrow">Proof of Learning</p>
           <h2 id="proof-task-title">Explain what you learned</h2>
+          <a id="proof-source-link" class="proof-source-link" href="#" target="_blank" rel="noopener noreferrer" hidden>
+            Open source ↗
+          </a>
         </div>
         <button type="button" id="close-proof-btn" class="icon-btn" aria-label="Close">✕</button>
       </div>
 
-      <div class="mode-tabs" role="tablist">
-        <button type="button" class="mode-tab active" data-mode="writing">Writing</button>
-        <button type="button" class="mode-tab" data-mode="dictation">Dictation (STT)</button>
-        <button type="button" class="mode-tab" data-mode="audio">Audio</button>
-      </div>
-
-      <div id="writing-panel" class="proof-panel">
-        <textarea
-          id="writing-input"
-          rows="5"
-          placeholder="Explain this concept in your own words..."
-        ></textarea>
-      </div>
-
-      <div id="dictation-panel" class="proof-panel" hidden>
-        <div class="media-controls">
-          <button type="button" id="toggle-dictation-btn" class="btn-volt btn-sm">Start speaking</button>
-          <span id="dictation-status" class="status-text">Ready to transcribe.</span>
+      <div class="modal-body">
+        <div class="mode-tabs" role="tablist">
+          <button type="button" class="mode-tab active" data-mode="writing">Writing</button>
+          <button type="button" class="mode-tab" data-mode="dictation">Dictation</button>
+          <button type="button" class="mode-tab" data-mode="audio">Audio</button>
         </div>
-        <textarea
-          id="dictation-input"
-          rows="5"
-          placeholder="Spoken words will appear here..."
-        ></textarea>
-      </div>
 
-      <div id="audio-panel" class="proof-panel" hidden>
-        <div class="media-controls">
-          <button type="button" id="record-audio-btn" class="btn-volt btn-sm">Record audio</button>
-          <button type="button" id="stop-audio-btn" class="card-btn" disabled>Stop</button>
-          <span id="audio-status" class="status-text">Record a voice note to play back.</span>
+        <div id="writing-panel" class="proof-panel">
+          <textarea
+            id="writing-input"
+            rows="4"
+            placeholder="Summarize what clicked in your own words..."
+          ></textarea>
         </div>
-        <audio id="audio-playback" class="audio-player" controls hidden></audio>
+
+        <div id="dictation-panel" class="proof-panel" hidden>
+          <div class="media-controls">
+            <button type="button" id="toggle-dictation-btn" class="btn-volt btn-sm">Start speaking</button>
+            <span id="dictation-status" class="status-text">Ready to transcribe.</span>
+          </div>
+          <textarea
+            id="dictation-input"
+            rows="4"
+            placeholder="Spoken words appear here (you can edit too)..."
+          ></textarea>
+        </div>
+
+        <div id="audio-panel" class="proof-panel" hidden>
+          <div class="media-controls">
+            <button type="button" id="record-audio-btn" class="btn-volt btn-sm">Record</button>
+            <button type="button" id="stop-audio-btn" class="card-btn" disabled>Stop</button>
+            <span id="audio-timer" class="audio-timer" hidden>00:00</span>
+            <button type="button" id="discard-audio-btn" class="card-btn delete-btn" hidden>Discard</button>
+          </div>
+          <p id="audio-status" class="status-text">Record a short voice explanation.</p>
+          <audio id="audio-playback" class="audio-player" controls hidden></audio>
+        </div>
+
+        <p id="proof-hint" class="proof-hint">Add a note, transcript, or voice clip to unlock mastery.</p>
       </div>
 
       <div class="modal-footer">
-        <button type="button" id="save-proof-btn" class="btn-volt">Save proof</button>
+        <button type="button" id="save-proof-btn" class="btn-volt" disabled>Save &amp; Master</button>
       </div>
     </div>
   </div>
