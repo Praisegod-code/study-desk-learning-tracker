@@ -834,3 +834,98 @@ input::placeholder, textarea::placeholder { color: #5d6577; }
   background-origin: border-box;
   background-clip: padding-box, border-box;
 }
+
+/* === STUDY DESK DAYLIGHT YELLOW THEME === */
+:root {
+  --bg: #FAF8F2;
+  --surface: #FFFFFF;
+  --card: #FFFFFF;
+  --border: #D5DEC9;
+  --text: #111316;
+  --muted: #4B5563;
+  --accent: #FFD100;
+  --accent-amber: #F59E0B;
+  --accent-lemon: #FEF08A;
+  --accent-ink: #111316;
+}
+
+html, body {
+  background: #FAF8F2 !important;
+  color: #111316 !important;
+}
+
+.study-card,
+.column,
+.modal,
+.drawer,
+.tutor-drawer,
+.recall-gate {
+  background: #FFFFFF !important;
+  color: #111316 !important;
+  border: 1px solid #D5DEC9 !important;
+  box-shadow: 0 8px 24px rgba(17, 19, 22, 0.08), 0 2px 0 rgba(17, 19, 22, 0.04) !important;
+}
+
+.study-card h3,
+.study-card h4,
+.mastered-head,
+.recall-gate strong {
+  color: #111316 !important;
+}
+
+.col-empty,
+.study-card p,
+.meta,
+.subtitle {
+  color: #4B5563 !important;
+}
+
+.btn-primary,
+.recall-unlock-btn {
+  background: linear-gradient(135deg, #FFD100 0%, #F59E0B 100%) !important;
+  color: #111316 !important;
+  border: 1px solid #EAB308 !important;
+  font-weight: 700 !important;
+  box-shadow: 0 3px 0 rgba(17, 19, 22, 0.14) !important;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+}
+
+.btn-primary:hover,
+.recall-unlock-btn:hover {
+  filter: brightness(0.98);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 0 rgba(17, 19, 22, 0.16) !important;
+}
+
+.btn-ghost {
+  background: #FFFFFF !important;
+  color: #111316 !important;
+  border: 1px solid #D5DEC9 !important;
+}
+
+.sprint-pill {
+  background: #FEF08A !important;
+  color: #111316 !important;
+  border: 1px solid #F59E0B !important;
+  font-weight: 600 !important;
+}
+
+.study-card.is-focusing {
+  border-color: transparent !important;
+  background-image:
+    linear-gradient(#FFFFFF, #FFFFFF),
+    conic-gradient(#F59E0B var(--sprint-pct, 0%), #D5DEC9 0) !important;
+  background-origin: border-box !important;
+  background-clip: padding-box, border-box !important;
+}
+
+.recall-gate-input {
+  background: #FAF8F2 !important;
+  color: #111316 !important;
+  border: 1px solid #D5DEC9 !important;
+}
+
+.recall-gate-input:focus {
+  outline: 2px solid #FFD100 !important;
+  border-color: #F59E0B !important;
+}
