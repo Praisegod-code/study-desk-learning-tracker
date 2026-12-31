@@ -132,14 +132,14 @@ module.exports = async function handler(req, res) {
 
     if (!response.ok) {
       return res.status(200).json({
-        reply: buildFallbackSummary(messages) || "Tutor is busy—try again in a moment.",
+        reply: buildFallbackSummary(messages) || "Tutor is busy, try again in a moment.",
         questions: [],
         fallback: true,
       });
     }
 
     const data = await response.json();
-    const parts = (data?.candidates?.[0]?.content?.parts) || [];
+    const parts = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
     const rawReply = parts.map((p) => (p.thought ? "" : p.text || "")).join("").trim();
 
     if (action === "recall_quiz") {
@@ -152,9 +152,9 @@ module.exports = async function handler(req, res) {
       } catch { /* fall through */ }
       return res.status(200).json({
         questions: [
-          `Explain "${cardContext?.title || "this topic"}" in one simple sentence.`,
+          `Explain "${cardContext?.title || "this topic"}" in one plain sentence.`,
           "What is the single biggest catch or edge case here?",
-          "Where would you apply this in real life?",
+          "Where would you verify this works?",
         ],
         fallback: true,
       });
@@ -167,7 +167,7 @@ module.exports = async function handler(req, res) {
     });
   } catch {
     return res.status(200).json({
-      reply: buildFallbackSummary(messages) || "Timed out—try a shorter prompt.",
+      reply: buildFallbackSummary(messages) || "Timed out, try a shorter prompt.",
       questions: [],
       fallback: true,
     });

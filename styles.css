@@ -802,3 +802,35 @@ input::placeholder, textarea::placeholder { color: #5d6577; }
   gap: 0.4rem;
   padding: 0.65rem 0.95rem 0.8rem;
 }
+
+/* Add to styles.css */
+.sprint-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid rgba(198, 255, 0, 0.35);
+  background: rgba(198, 255, 0, 0.08);
+  color: #c6ff00;
+  cursor: pointer;
+}
+.sprint-reset {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 0 2px;
+  font-size: 12px;
+  opacity: 0.75;
+}
+.task-card.is-focusing {
+  border-color: transparent;
+  background-image:
+    linear-gradient(#121417, #121417),
+    conic-gradient(#c6ff00 var(--sprint-pct, 0%), rgba(255, 255, 255, 0.08) 0);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+}

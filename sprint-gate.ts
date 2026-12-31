@@ -1,0 +1,181 @@
+export interface SprintCardMeta {
+  id: string;
+  title: string;
+  sourceUrl?: string | null;
+  attachmentMeta?: string | null;
+  pins?: string[];
+}
+
+interface SprintState {
+  mode: "focus" | "break";
+  remainingSec: number;
+  totalSec: number;
+  running: boolean;
+}
+
+const FOCUS_SEC = 25 * 60;
+const BREAK_SEC = 5 * 60;
+
+export function createSprintAndGate(opts: {
+  onCommitProofAndMaster: (cardId: string, proofText: string) => Promise<void>;
+}) {
+  const sprints = new Map<string, SprintState>();
+  let ticker: number | null = null;
+  const listeners = new Set<() => void>();
+
+  function getSprint(cardId: string): SprintState {
+    let s = sprints.get(cardId);
+    if (!s) {
+      s = { mode: "focus", remainingSec: FOCUS_SEC, totalSec: FOCUS_SEC, running: false };
+      sprints.set(cardId, s);
+    }
+    return s;
+  }
+
+  function ensureTicker() {
+    if (ticker !== null) return;
+    ticker = window.setInterval(() => {
+      let anyRunning = false;
+      sprints.forEach((s) => {
+        if (!s.running) return;
+        anyRunning = true;
+        if (s.remainingSec > 1) {
+          s.remainingSec -= 1;
+        } else {
+          if (s.mode === "focus") {
+            s.mode = "break";
+            s.totalSec = BREAK_SEC;
+            s.remainingSec = BREAK_SEC;
+          } else {
+            s.mode = "focus";
+            s.totalSec = FOCUS_SEC;
+            s.remainingSec = FOCUS_SEC;
+          }
+          s.running = false;
+        }
+      });
+      if (!anyRunning && ticker !== null) {
+        clearInterval(ticker);
+        ticker = null;
+      }
+      listeners.forEach((fn) => fn());
+    }, 1000);
+  }
+
+  function toggleSprint(cardId: string) {
+    const s = getSprint(cardId);
+    s.running = !s.running;
+    if (s.running) ensureTicker();
+    listeners.forEach((fn) => fn());
+  }
+
+  function resetSprint(cardId: string) {
+    const s = getSprint(cardId);
+    s.running = false;
+    s.mode = "focus";
+    s.totalSec = FOCUS_SEC;
+    s.remainingSec = FOCUS_SEC;
+    listeners.forEach((fn) => fn());
+  }
+
+  function formatClock(sec: number): string {
+    const m = Math.floor(sec / 60);
+    const r = sec % 60;
+    return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+  }
+
+  function renderSprintPill(cardId: string, cardEl: HTMLElement): HTMLElement {
+    const s = getSprint(cardId);
+    const elapsedPct = Math.min(100, Math.max(0, ((s.totalSec - s.remainingSec) / s.totalSec) * 100));
+    cardEl.classList.toggle("is-focusing", s.running);
+    cardEl.style.setProperty("--sprint-pct", `${elapsedPct.toFixed(1)}%`);
+
+    const wrap = document.createElement("span");
+    wrap.className = "sprint-pill";
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "sprint-reset";
+    btn.textContent = `${s.running ? "⏸" : "▶"} ${s.mode === "focus" ? "25m" : "5m"} ${formatClock(s.remainingSec)}`;
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleSprint(cardId);
+    });
+
+    const resetBtn = document.createElement("button");
+    resetBtn.type = "button";
+    resetBtn.className = "sprint-reset";
+    resetBtn.title = "Reset sprint";
+    resetBtn.textContent = "↺";
+    resetBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      resetSprint(cardId);
+    });
+
+    wrap.append(btn, resetBtn);
+    return wrap;
+  }
+
+  async function openRecallGate(card: SprintCardMeta, hostEl: HTMLElement, existingProof = "") {
+    hostEl.querySelector(".recall-gate")?.remove();
+
+    const box = document.createElement("div");
+    box.className = "recall-gate";
+    box.innerHTML = `
+      <strong>Recall Gate - answer to unlock XP</strong>
+      <div class="recall-gate-list">Loading 3 quick questions...</div>
+      <textarea class="recall-gate-input" placeholder="Write your answers or proof in 2-3 crisp lines...">${existingProof}</textarea>
+      <div class="recall-gate-actions">
+        <button type="button" class="btn-primary recall-unlock-btn">Unlock & Master</button>
+        <button type="button" class="btn-ghost recall-cancel-btn">Cancel</button>
+      </div>
+    `;
+    hostEl.appendChild(box);
+
+    const listEl = box.querySelector(".recall-gate-list") as HTMLElement;
+    const areaEl = box.querySelector(".recall-gate-input") as HTMLTextAreaElement;
+    const unlockBtn = box.querySelector(".recall-unlock-btn") as HTMLButtonElement;
+    const cancelBtn = box.querySelector(".recall-cancel-btn") as HTMLButtonElement;
+
+    try {
+      const res = await fetch("/api/tutor-chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "recall_quiz", cardContext: card }),
+      });
+      const data = await res.json();
+      const qs: string[] = Array.isArray(data?.questions) && data.questions.length
+        ? data.questions
+        : [
+            `Explain "${card.title}" in one plain sentence.`,
+            "What is one edge case or trap?",
+            "How would you verify it works?",
+          ];
+      listEl.innerHTML = `<ol>${qs.map((q) => `<li>\${q}</li>`).join("")}</ol>`;
+    } catch {
+      listEl.innerHTML = `<ol><li>Summarize "${card.title}" in one sentence.</li><li>Name one catch.</li></ol>`;
+    }
+
+    cancelBtn.addEventListener("click", () => box.remove());
+    unlockBtn.addEventListener("click", async () => {
+      const proof = areaEl.value.trim();
+      if (proof.length < 12) {
+        areaEl.focus();
+        areaEl.placeholder = "Add at least a short explanation to unlock XP.";
+        return;
+      }
+      unlockBtn.disabled = true;
+      await opts.onCommitProofAndMaster(card.id, proof);
+      box.remove();
+    });
+  }
+
+  return {
+    renderSprintPill,
+    openRecallGate,
+    onChange: (fn: () => void) => {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+  };
+}

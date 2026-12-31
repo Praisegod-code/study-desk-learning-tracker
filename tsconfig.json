@@ -6,6 +6,12 @@
     "skipLibCheck": true,
     "noEmitOnError": true
   },
-  "include": ["app.ts", "tutor-drawer.ts"],
-  "exclude": ["api/**"]
+  "include": [
+    "app.ts",
+    "tutor-drawer.ts",
+    "sprint-gate.ts"
+  ],
+  "exclude": [
+    "api/**"
+  ]
 }
