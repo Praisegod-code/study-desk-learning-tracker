@@ -1027,3 +1027,74 @@ input::placeholder, textarea::placeholder { color: #6b857b; }
   color: #102A22;
   border-color: #84CC16;
 }
+
+/* === STUDY DESK UPGRADE V2 === */
+.sd-upgrade-bar {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 24px;
+  background: #FFFFFF;
+  border-bottom: 1px solid #D1FAE5;
+}
+.sd-filters, .sd-meta, .sd-mobile-jump, .sd-card-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.sd-mobile-jump {
+  display: none;
+}
+@media (max-width: 768px) {
+  .sd-mobile-jump {
+    display: flex;
+  }
+}
+.sd-rev-btn {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid #B7E4CE;
+  background: #FFFFFF;
+  color: #436459;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sd-rev-btn.is-active {
+  background: #EC4899;
+  color: #FFFFFF;
+  border-color: #DB2777;
+}
+.sd-pin-reply-btn {
+  margin-left: auto;
+}
+.sd-history-popover {
+  position: absolute;
+  right: 24px;
+  top: calc(100% + 6px);
+  z-index: 40;
+  min-width: 240px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #FFFFFF;
+  border: 1px solid #10B981;
+  box-shadow: 0 10px 24px rgba(16, 42, 34, 0.14);
+  color: #102A22;
+  font-size: 12px;
+}
+.sd-history-popover ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.sd-history-popover li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
