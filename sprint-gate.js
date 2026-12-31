@@ -2,6 +2,7 @@ const FOCUS_SEC = 25 * 60;
 const BREAK_SEC = 5 * 60;
 export function createSprintAndGate(opts) {
     const sprints = new Map();
+    const cardRefs = new Map();
     let ticker = null;
     const listeners = new Set();
     function getSprint(cardId) {
@@ -12,37 +13,54 @@ export function createSprintAndGate(opts) {
         }
         return s;
     }
+    function formatClock(sec) {
+        const m = Math.floor(sec / 60);
+        const r = sec % 60;
+        return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+    }
+    function paintCard(cardId) {
+        const s = getSprint(cardId);
+        const ref = cardRefs.get(cardId);
+        if (!ref || !ref.cardEl.isConnected)
+            return;
+        const elapsedPct = Math.min(100, Math.max(0, ((s.totalSec - s.remainingSec) / s.totalSec) * 100));
+        ref.cardEl.classList.toggle("is-focusing", s.running);
+        ref.cardEl.style.setProperty("--sprint-pct", `${elapsedPct.toFixed(1)}%`);
+        ref.labelEl.textContent = `${s.running ? "⏸" : "▶"} ${s.mode === "focus" ? "25m" : "5m"} ${formatClock(s.remainingSec)}`;
+    }
+    function notifyStructureChange() {
+        listeners.forEach((fn) => fn());
+    }
     function ensureTicker() {
         if (ticker !== null)
             return;
         ticker = window.setInterval(() => {
             let anyRunning = false;
-            sprints.forEach((s) => {
+            let modeSwitched = false;
+            sprints.forEach((s, cardId) => {
                 if (!s.running)
                     return;
                 anyRunning = true;
                 if (s.remainingSec > 1) {
                     s.remainingSec -= 1;
+                    paintCard(cardId);
                 }
                 else {
-                    if (s.mode === "focus") {
-                        s.mode = "break";
-                        s.totalSec = BREAK_SEC;
-                        s.remainingSec = BREAK_SEC;
-                    }
-                    else {
-                        s.mode = "focus";
-                        s.totalSec = FOCUS_SEC;
-                        s.remainingSec = FOCUS_SEC;
-                    }
+                    s.remainingSec = 0;
+                    s.mode = s.mode === "focus" ? "break" : "focus";
+                    s.totalSec = s.mode === "focus" ? FOCUS_SEC : BREAK_SEC;
+                    s.remainingSec = s.totalSec;
                     s.running = false;
+                    modeSwitched = true;
+                    paintCard(cardId);
                 }
             });
+            if (modeSwitched)
+                notifyStructureChange();
             if (!anyRunning && ticker !== null) {
                 clearInterval(ticker);
                 ticker = null;
             }
-            listeners.forEach((fn) => fn());
         }, 1000);
     }
     function toggleSprint(cardId) {
@@ -50,7 +68,8 @@ export function createSprintAndGate(opts) {
         s.running = !s.running;
         if (s.running)
             ensureTicker();
-        listeners.forEach((fn) => fn());
+        paintCard(cardId);
+        notifyStructureChange();
     }
     function resetSprint(cardId) {
         const s = getSprint(cardId);
@@ -58,12 +77,8 @@ export function createSprintAndGate(opts) {
         s.mode = "focus";
         s.totalSec = FOCUS_SEC;
         s.remainingSec = FOCUS_SEC;
-        listeners.forEach((fn) => fn());
-    }
-    function formatClock(sec) {
-        const m = Math.floor(sec / 60);
-        const r = sec % 60;
-        return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+        paintCard(cardId);
+        notifyStructureChange();
     }
     function renderSprintPill(cardId, cardEl) {
         const s = getSprint(cardId);
@@ -89,6 +104,7 @@ export function createSprintAndGate(opts) {
             e.stopPropagation();
             resetSprint(cardId);
         });
+        cardRefs.set(cardId, { cardEl, labelEl: btn });
         wrap.append(btn, resetBtn);
         return wrap;
     }
