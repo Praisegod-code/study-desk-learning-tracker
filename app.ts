@@ -1,4 +1,5 @@
 import { initTutorDrawer, type TutorCardContext } from "./tutor-drawer.js";
+import { createSprintAndGate } from "./sprint-gate.js";
 const SUPABASE_URL = "https://ddywvrihumxgoduxgblg.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_bT5pMkNctrn6PruZese1Fw_WNUxqjZj";
 
@@ -131,6 +132,7 @@ let tasks: Task[] = [];
 let pendingFile: File | null = null;
 let modalTaskId: string | null = null;
 let activeTutorCardId: string | null = null;
+let sprintGate: ReturnType<typeof createSprintAndGate> | null = null;
 let tutorApi: { refresh: () => void; close: () => void } | null = null;
 let currentMode: ProofMode = "writing";
 let lastMasteredId: string | null = null;
@@ -283,6 +285,20 @@ async function enterWorkspace(user: AuthUser): Promise<void> {
   appWorkspace.hidden = false;
 
   if (!tutorApi) {
+    sprintGate = createSprintAndGate({
+      onCommitProofAndMaster: async (cardId, proofText) => {
+        const target = tasks.find((t) => t.id === cardId);
+        if (!target) return;
+        target.proof_text = proofText;
+        target.proof_mode = target.proof_mode ?? ("feynman" as ProofMode);
+        target.proof_updated_at = new Date().toISOString();
+        target.completed = true;
+        lastMasteredId = target.id;
+        await (window as unknown as { saveTasks?: () => Promise<void> | void }).saveTasks?.();
+        render();
+      },
+    });
+    sprintGate.onChange(() => render());
     tutorApi = initTutorDrawer({
       getUserId: () => currentUser?.id ?? null,
       getActiveCardContext: (): TutorCardContext | null => {
@@ -491,7 +507,26 @@ function createActiveCard(task: Task): HTMLElement {
   proveBtn.type = "button";
   proveBtn.className = "card-btn prove-btn";
   proveBtn.textContent = "Prove & complete";
-  proveBtn.addEventListener("click", () => openProofModal(task.id));
+  if (sprintGate) {
+    card.prepend(sprintGate.renderSprintPill(task.id, card));
+  }
+  proveBtn.addEventListener("click", () => {
+    if (sprintGate && (!task.proof_text || !task.proof_text.trim())) {
+      void sprintGate.openRecallGate(
+        {
+          id: task.id,
+          title: task.title,
+          sourceUrl: task.source_url,
+          attachmentMeta: task.attachment_kind || null,
+          pins: [],
+        },
+        card,
+        task.proof_text || ""
+      );
+      return;
+    }
+    openProofModal(task.id);
+  });
   group.appendChild(proveBtn);
 
   const del = document.createElement("button");

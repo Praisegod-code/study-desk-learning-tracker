@@ -1,4 +1,5 @@
 import { initTutorDrawer } from "./tutor-drawer.js";
+import { createSprintAndGate } from "./sprint-gate.js";
 const SUPABASE_URL = "https://ddywvrihumxgoduxgblg.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_bT5pMkNctrn6PruZese1Fw_WNUxqjZj";
 const STORAGE_BUCKET = "study-attachments";
@@ -76,6 +77,7 @@ let tasks = [];
 let pendingFile = null;
 let modalTaskId = null;
 let activeTutorCardId = null;
+let sprintGate = null;
 let tutorApi = null;
 let currentMode = "writing";
 let lastMasteredId = null;
@@ -222,6 +224,21 @@ async function enterWorkspace(user) {
     authScreen.hidden = true;
     appWorkspace.hidden = false;
     if (!tutorApi) {
+        sprintGate = createSprintAndGate({
+            onCommitProofAndMaster: async (cardId, proofText) => {
+                const target = tasks.find((t) => t.id === cardId);
+                if (!target)
+                    return;
+                target.proof_text = proofText;
+                target.proof_mode = target.proof_mode ?? "feynman";
+                target.proof_updated_at = new Date().toISOString();
+                target.completed = true;
+                lastMasteredId = target.id;
+                await window.saveTasks?.();
+                render();
+            },
+        });
+        sprintGate.onChange(() => render());
         tutorApi = initTutorDrawer({
             getUserId: () => currentUser?.id ?? null,
             getActiveCardContext: () => {
@@ -432,7 +449,22 @@ function createActiveCard(task) {
     proveBtn.type = "button";
     proveBtn.className = "card-btn prove-btn";
     proveBtn.textContent = "Prove & complete";
-    proveBtn.addEventListener("click", () => openProofModal(task.id));
+    if (sprintGate) {
+        card.prepend(sprintGate.renderSprintPill(task.id, card));
+    }
+    proveBtn.addEventListener("click", () => {
+        if (sprintGate && (!task.proof_text || !task.proof_text.trim())) {
+            void sprintGate.openRecallGate({
+                id: task.id,
+                title: task.title,
+                sourceUrl: task.source_url,
+                attachmentMeta: task.attachment_kind || null,
+                pins: [],
+            }, card, task.proof_text || "");
+            return;
+        }
+        openProofModal(task.id);
+    });
     group.appendChild(proveBtn);
     const del = document.createElement("button");
     del.type = "button";
