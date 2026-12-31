@@ -1,3 +1,4 @@
+import { initTutorDrawer, type TutorCardContext } from "./tutor-drawer.js";
 const SUPABASE_URL = "https://ddywvrihumxgoduxgblg.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_bT5pMkNctrn6PruZese1Fw_WNUxqjZj";
 
@@ -24,6 +25,7 @@ interface Task {
   proof_mode: ProofMode | null;
   proof_text: string | null;
   proof_updated_at: string | null;
+  pins?: string[] | null;
 }
 
 interface AuthUser {
@@ -128,6 +130,8 @@ let currentUser: AuthUser | null = null;
 let tasks: Task[] = [];
 let pendingFile: File | null = null;
 let modalTaskId: string | null = null;
+let activeTutorCardId: string | null = null;
+let tutorApi: { refresh: () => void; close: () => void } | null = null;
 let currentMode: ProofMode = "writing";
 let lastMasteredId: string | null = null;
 const expandedProofIds = new Set<string>();
@@ -257,6 +261,8 @@ authForm.addEventListener("submit", async (e: Event) => {
 
 signOutBtn.addEventListener("click", async () => {
   await supabaseClient.auth.signOut();
+  tutorApi?.close();
+  activeTutorCardId = null;
   currentUser = null;
   tasks = [];
   authScreen.hidden = false;
@@ -275,6 +281,49 @@ async function enterWorkspace(user: AuthUser): Promise<void> {
   profileAvatar.textContent = name.charAt(0).toUpperCase();
   authScreen.hidden = true;
   appWorkspace.hidden = false;
+
+  if (!tutorApi) {
+    tutorApi = initTutorDrawer({
+      getUserId: () => currentUser?.id ?? null,
+      getActiveCardContext: (): TutorCardContext | null => {
+        const card =
+          tasks.find((t) => t.id === modalTaskId) ||
+          tasks.find((t) => t.id === activeTutorCardId) ||
+          null;
+        if (!card) return null;
+        return {
+          id: card.id,
+          title: card.title,
+          status: card.completed ? "mastered" : "active",
+          sourceUrl: card.source_url,
+          attachmentMeta: card.attachment_name,
+          pins: card.pins ?? [],
+        };
+      },
+      onPinCardNote: async (cardId: string, note: string) => {
+        const target = tasks.find((t) => t.id === cardId);
+        if (!target) return;
+        const nextPins = [...(target.pins ?? []), note].slice(-5);
+        const { error } = await supabaseClient
+          .from("study_tasks")
+          .update({ pins: nextPins })
+          .eq("id", cardId);
+        if (!error) {
+          target.pins = nextPins;
+          render();
+        }
+      },
+      onExportToProof: (cardId: string, summary: string) => {
+        openProofModal(cardId);
+        setMode("writing");
+        writingInput.value = summary;
+        updateProofValidationUI();
+      },
+    });
+  } else {
+    tutorApi.refresh();
+  }
+
   await fetchTasks();
 }
 
@@ -301,10 +350,7 @@ async function addTask(title: string, sourceUrl: string | null, file: File | nul
     const { error: uploadErr } = await supabaseClient.storage
       .from(STORAGE_BUCKET)
       .upload(objectPath, file, { upsert: false });
-    if (uploadErr) {
-      console.error("Upload failed:", uploadErr);
-      return;
-    }
+    if (uploadErr) { console.error("Upload failed:", uploadErr); return; }
     attachmentPath = objectPath;
     attachmentKind = ext.toUpperCase() || "FILE";
   }
@@ -350,6 +396,7 @@ async function deleteTask(id: string): Promise<void> {
   const { error } = await supabaseClient.from("study_tasks").delete().eq("id", id);
   if (error) return;
   tasks = tasks.filter((t) => t.id !== id);
+  if (activeTutorCardId === id) activeTutorCardId = null;
   expandedProofIds.delete(id);
   sessionAudioUrls.delete(id);
   render();
@@ -411,6 +458,11 @@ function appendSourceOrFilePill(container: HTMLElement, task: Task): void {
 function createActiveCard(task: Task): HTMLElement {
   const card = document.createElement("article");
   card.className = "study-card";
+  card.addEventListener("click", (e) => {
+    if ((e.target as HTMLElement).closest("button, a")) return;
+    activeTutorCardId = task.id;
+    tutorApi?.refresh();
+  });
 
   if (task.proof_mode || task.source_url || task.attachment_kind) {
     const top = document.createElement("div");
@@ -652,6 +704,8 @@ function openProofModal(taskId: string): void {
   const task = tasks.find((t) => t.id === taskId);
   if (!task) return;
   modalTaskId = taskId;
+  activeTutorCardId = taskId;
+  tutorApi?.refresh();
   proofTaskTitle.textContent = normalizeTitle(task.title);
 
   if (task.source_url) {
@@ -675,6 +729,7 @@ function closeProofModal(): void {
   stopAudioRecording();
   proofModal.hidden = true;
   modalTaskId = null;
+  tutorApi?.refresh();
 }
 
 writingInput.addEventListener("input", updateProofValidationUI);

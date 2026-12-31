@@ -1,4 +1,4 @@
-"use strict";
+import { initTutorDrawer } from "./tutor-drawer.js";
 const SUPABASE_URL = "https://ddywvrihumxgoduxgblg.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_bT5pMkNctrn6PruZese1Fw_WNUxqjZj";
 const STORAGE_BUCKET = "study-attachments";
@@ -75,6 +75,8 @@ let currentUser = null;
 let tasks = [];
 let pendingFile = null;
 let modalTaskId = null;
+let activeTutorCardId = null;
+let tutorApi = null;
 let currentMode = "writing";
 let lastMasteredId = null;
 const expandedProofIds = new Set();
@@ -200,6 +202,8 @@ authForm.addEventListener("submit", async (e) => {
 });
 signOutBtn.addEventListener("click", async () => {
     await supabaseClient.auth.signOut();
+    tutorApi?.close();
+    activeTutorCardId = null;
     currentUser = null;
     tasks = [];
     authScreen.hidden = false;
@@ -217,6 +221,49 @@ async function enterWorkspace(user) {
     profileAvatar.textContent = name.charAt(0).toUpperCase();
     authScreen.hidden = true;
     appWorkspace.hidden = false;
+    if (!tutorApi) {
+        tutorApi = initTutorDrawer({
+            getUserId: () => currentUser?.id ?? null,
+            getActiveCardContext: () => {
+                const card = tasks.find((t) => t.id === modalTaskId) ||
+                    tasks.find((t) => t.id === activeTutorCardId) ||
+                    null;
+                if (!card)
+                    return null;
+                return {
+                    id: card.id,
+                    title: card.title,
+                    status: card.completed ? "mastered" : "active",
+                    sourceUrl: card.source_url,
+                    attachmentMeta: card.attachment_name,
+                    pins: card.pins ?? [],
+                };
+            },
+            onPinCardNote: async (cardId, note) => {
+                const target = tasks.find((t) => t.id === cardId);
+                if (!target)
+                    return;
+                const nextPins = [...(target.pins ?? []), note].slice(-5);
+                const { error } = await supabaseClient
+                    .from("study_tasks")
+                    .update({ pins: nextPins })
+                    .eq("id", cardId);
+                if (!error) {
+                    target.pins = nextPins;
+                    render();
+                }
+            },
+            onExportToProof: (cardId, summary) => {
+                openProofModal(cardId);
+                setMode("writing");
+                writingInput.value = summary;
+                updateProofValidationUI();
+            },
+        });
+    }
+    else {
+        tutorApi.refresh();
+    }
     await fetchTasks();
 }
 async function fetchTasks() {
@@ -296,6 +343,8 @@ async function deleteTask(id) {
     if (error)
         return;
     tasks = tasks.filter((t) => t.id !== id);
+    if (activeTutorCardId === id)
+        activeTutorCardId = null;
     expandedProofIds.delete(id);
     sessionAudioUrls.delete(id);
     render();
@@ -353,6 +402,12 @@ function appendSourceOrFilePill(container, task) {
 function createActiveCard(task) {
     const card = document.createElement("article");
     card.className = "study-card";
+    card.addEventListener("click", (e) => {
+        if (e.target.closest("button, a"))
+            return;
+        activeTutorCardId = task.id;
+        tutorApi?.refresh();
+    });
     if (task.proof_mode || task.source_url || task.attachment_kind) {
         const top = document.createElement("div");
         top.className = "card-top";
@@ -580,6 +635,8 @@ function openProofModal(taskId) {
     if (!task)
         return;
     modalTaskId = taskId;
+    activeTutorCardId = taskId;
+    tutorApi?.refresh();
     proofTaskTitle.textContent = normalizeTitle(task.title);
     if (task.source_url) {
         proofSourceLink.href = task.source_url;
@@ -601,6 +658,7 @@ function closeProofModal() {
     stopAudioRecording();
     proofModal.hidden = true;
     modalTaskId = null;
+    tutorApi?.refresh();
 }
 writingInput.addEventListener("input", updateProofValidationUI);
 dictationInput.addEventListener("input", updateProofValidationUI);

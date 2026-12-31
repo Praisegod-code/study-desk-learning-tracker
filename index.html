@@ -203,7 +203,48 @@
     </div>
   </div>
 
+  <!-- Floating AI Topic-Chat Pill & Drawer -->
+  <button type="button" id="tutor-fab" class="tutor-fab" aria-expanded="false" aria-controls="tutor-drawer">
+    <span>✦</span>
+    <span id="tutor-fab-label">Ask Tutor</span>
+  </button>
+
+  <aside id="tutor-drawer" class="tutor-drawer" hidden aria-label="AI Tutor Chat">
+    <div class="tutor-head">
+      <div class="tutor-title-wrap">
+        <span id="tutor-scope-badge" class="tutor-badge">General</span>
+        <strong id="tutor-context-title" class="tutor-context-title">Open Study Chat</strong>
+      </div>
+      <div class="tutor-head-actions">
+        <button type="button" id="tutor-scope-btn" class="card-btn" title="Switch card vs general thread">General</button>
+        <button type="button" id="tutor-clear-btn" class="card-btn delete-btn" title="Clear thread">Clear</button>
+        <button type="button" id="tutor-close-btn" class="icon-btn" aria-label="Close tutor">✕</button>
+      </div>
+    </div>
+
+    <div id="tutor-pins-bar" class="tutor-pins-bar" hidden></div>
+    <div id="tutor-messages" class="tutor-messages" role="log" aria-live="polite"></div>
+    <p id="tutor-status" class="status-text" role="status"></p>
+
+    <div class="tutor-toolbar">
+      <button type="button" id="tutor-voice-btn" class="card-btn">Mode: Text</button>
+      <button type="button" id="tutor-pin-btn" class="card-btn">Pin last reply</button>
+      <button type="button" id="tutor-to-proof-btn" class="card-btn prove-btn">Turn chat into proof</button>
+    </div>
+
+    <form id="tutor-form" class="tutor-form">
+      <input
+        type="text"
+        id="tutor-input"
+        placeholder="Explain what clicked or ask anything..."
+        maxlength="600"
+        autocomplete="off"
+      />
+      <button type="submit" id="tutor-send-btn" class="btn-volt btn-sm">Send</button>
+    </form>
+  </aside>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js" defer></script>
+  <script src="app.js" type="module"></script>
 </body>
 </html>
