@@ -31,12 +31,12 @@ function capText(input: string, max = 500): string {
 }
 
 function buildFallbackSummary(messages: ChatMessage[]): string {
-  const userTurns = messages
+  return messages
     .filter((m) => m.role === "user")
     .map((m) => m.content.trim())
     .filter(Boolean)
-    .slice(-4);
-  return userTurns.join(" ");
+    .slice(-4)
+    .join(" ");
 }
 
 async function callGemini(
@@ -48,7 +48,7 @@ async function callGemini(
   temperature: number
 ) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-  const response = await fetch(url, {
+  return fetch(url, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -63,16 +63,20 @@ async function callGemini(
       },
     }),
   });
-
-  return response;
 }
 
-export default async function handler(req: any, res: any) {
-  if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
+export function GET() {
+  return Response.json({ error: "Method not allowed" }, { status: 405 });
+}
+
+export async function POST(request: Request) {
+  let body: TutorRequestBody = {};
+  try {
+    body = (await request.json()) as TutorRequestBody;
+  } catch {
+    return Response.json({ error: "Invalid JSON body." }, { status: 400 });
   }
 
-  const body = (req.body || {}) as TutorRequestBody;
   const action = body.action === "summarize_proof" ? "summarize_proof" : "chat";
   const cardContext = body.cardContext ?? null;
   const messages = Array.isArray(body.messages)
@@ -83,18 +87,21 @@ export default async function handler(req: any, res: any) {
     : [];
 
   if (!messages.length) {
-    return res.status(400).json({ error: "Messages are required." });
+    return Response.json({ error: "Messages are required." }, { status: 400 });
   }
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    return res.status(200).json({
-      reply:
-        action === "summarize_proof"
-          ? buildFallbackSummary(messages)
-          : "GEMINI_API_KEY isn't set in Vercel yet. Try explaining that idea in one sentence—what's the main catch?",
-      fallback: true,
-    });
+    return Response.json(
+      {
+        reply:
+          action === "summarize_proof"
+            ? buildFallbackSummary(messages)
+            : "GEMINI_API_KEY isn't set in Vercel yet. Try explaining that idea in one sentence—what's the main catch?",
+        fallback: true,
+      },
+      { status: 200 }
+    );
   }
 
   const contextBlock = cardContext
@@ -147,32 +154,46 @@ export default async function handler(req: any, res: any) {
     }
 
     if (response.status === 429) {
-      return res.status(429).json({ error: "Rate limit hit. Wait a moment and retry." });
+      return Response.json(
+        { error: "Rate limit hit. Wait a moment and retry." },
+        { status: 429 }
+      );
     }
 
     if (!response.ok) {
-      return res.status(200).json({
-        reply: buildFallbackSummary(messages) || "Tutor unavailable right now.",
-        fallback: true,
-      });
+      return Response.json(
+        {
+          reply: buildFallbackSummary(messages) || "Tutor unavailable right now.",
+          fallback: true,
+        },
+        { status: 200 }
+      );
     }
 
-    const data = await response.json();
+    const data = (await response.json()) as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> } }>;
+    };
     const parts = data?.candidates?.[0]?.content?.parts || [];
     const rawReply = parts
-      .map((p: { text?: string; thought?: boolean }) => (p.thought ? "" : p.text || ""))
+      .map((p) => (p.thought ? "" : p.text || ""))
       .join("")
       .trim();
 
     const reply = capText(rawReply, action === "summarize_proof" ? 650 : 750);
-    return res.status(200).json({
-      reply: reply || buildFallbackSummary(messages) || "Try stating the core idea in one line.",
-      fallback: !rawReply,
-    });
+    return Response.json(
+      {
+        reply: reply || buildFallbackSummary(messages) || "Try stating the core idea in one line.",
+        fallback: !rawReply,
+      },
+      { status: 200 }
+    );
   } catch {
-    return res.status(200).json({
-      reply: buildFallbackSummary(messages) || "Network hiccup—your draft is still safe.",
-      fallback: true,
-    });
+    return Response.json(
+      {
+        reply: buildFallbackSummary(messages) || "Network hiccup—your draft is still safe.",
+        fallback: true,
+      },
+      { status: 200 }
+    );
   }
 }
