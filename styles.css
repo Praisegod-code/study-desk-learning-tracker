@@ -1,351 +1,183 @@
-/* Study Desk — Fresh Mint Stylesheet */
 :root {
-  --bg: #F4FBF7;
-  --surface: #F4FBF7;
-  --card: #FFFFFF;
-  --border: #D1FAE5;
-  --hairline: rgba(16, 42, 34, 0.14);
-  --text: #102A22;
-  --muted: #436459;
-  --emerald: #10B981;
-  --emerald-dark: #059669;
-  --emerald-deep: #047857;
-  --lime: #A3E635;
-  --mint: #D1FAE5;
-  --berry: #EC4899;
-  --radius: 16px;
-  --radius-sm: 10px;
+  --bg-canvas: #F4FBF7;
+  --bg-surface: #FFFFFF;
+  --bg-tint: #D1FAE5;
+  --bg-tint-soft: #ECFDF5;
+  --ink-primary: #102A22;
+  --ink-secondary: #436459;
+  --accent-emerald: #10B981;
+  --accent-emerald-hover: #059669;
+  --accent-lime: #A3E635;
+  --accent-berry: #EC4899;
+  --border-subtle: rgba(16, 42, 34, 0.12);
+  --border-mint: #A7F3D0;
+  --shadow-card: 0 1px 2px rgba(16, 42, 34, 0.05), 0 6px 18px rgba(16, 42, 34, 0.04);
+  --radius-card: 14px;
+  --radius-pill: 999px;
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
-
+/* Base Canvas */
 html,
 body {
-  margin: 0;
-  padding: 0;
-  min-height: 100%;
-  background: var(--bg);
-  color: var(--text);
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
 }
 
-/* Top header & navigation */
-header,
-.topbar,
-.app-header {
+/* Header & Stats Pills */
+.header-bar,
+.stats-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 16px 24px;
-  background: var(--card);
-  border-bottom: 1px solid var(--border);
-}
-
-header .title,
-header .name,
-.user-name,
-.profile-name,
-h1,
-h2,
-h3,
-h4 {
-  margin: 0;
-  color: var(--text);
-  white-space: normal;
-  overflow: visible;
-  text-overflow: unset;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-  line-height: 1.3;
-}
-
-.subtitle,
-.meta,
-.muted,
-.col-empty {
-  color: var(--muted);
-}
-
-/* Board & columns */
-main,
-.board,
-.columns,
-.column,
-.lane,
-.col {
-  background: var(--surface);
-  color: var(--text);
-}
-
-.board,
-.columns {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 20px;
-  padding: 24px;
-  align-items: start;
-}
-
-.column,
-.lane,
-.col {
-  padding: 16px;
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
-}
-
-/* Study cards */
-.study-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 18px;
-  margin-bottom: 14px;
-  border-radius: var(--radius);
-  background: var(--card);
-  color: var(--text);
-  border: 1px solid var(--border);
-  box-shadow: 0 6px 20px rgba(16, 42, 34, 0.06);
-}
-
-.study-card .card-title,
-.study-card h3,
-.study-card h4,
-.mastered-head {
-  color: var(--text);
-  white-space: normal;
-  overflow: visible;
-  text-overflow: unset;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-}
-
-.study-card p {
-  margin: 0;
-  color: var(--muted);
-}
-
-/* Active focus sprint conic ring */
-.study-card.is-focusing {
-  border: 2px solid transparent;
-  background-image:
-    linear-gradient(var(--card), var(--card)),
-    conic-gradient(var(--emerald) var(--sprint-pct, 0%), var(--mint) 0);
-  background-origin: border-box;
-  background-clip: padding-box, border-box;
-}
-
-/* Mastered cards: always-visible actions, no hover-only hide or black boxes */
-.study-card.is-done {
-  border-color: #A7F3D0;
-}
-
-.study-card.is-done .card-actions,
-.study-card.is-done .mastered-actions,
-.study-card.is-done .actions,
-.study-card .card-actions,
-.study-card .mastered-actions {
-  display: flex;
-  flex-wrap: wrap;
   gap: 8px;
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  transform: none;
 }
 
-.study-card.is-done button,
-.study-card.is-done .btn-ghost,
-.study-card.is-done .btn-secondary {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  background: var(--bg);
-  color: var(--text);
-  border: 1px solid #A7F3D0;
-  box-shadow: none;
+.user-name,
+.profile-name {
+  max-width: none;
+  white-space: nowrap;
+  overflow: visible;
+  text-overflow: clip;
+  color: var(--ink-primary);
+}
+
+.stat-pill,
+.xp-pill,
+.streak-pill {
+  background-color: var(--bg-surface);
+  color: var(--ink-primary);
+  border: 1px solid var(--border-mint);
+  border-radius: var(--radius-pill);
   font-weight: 600;
 }
 
-.study-card.is-done button:hover,
-.study-card.is-done .btn-ghost:hover,
-.study-card.is-done .btn-secondary:hover {
-  background: var(--mint);
-  border-color: var(--emerald);
+.xp-pill,
+.active-badge {
+  background-color: #FDF2F8;
+  color: #9D174D;
+  border-color: #FBCFE8;
 }
 
-/* Badges & pills */
-.badge,
-.status-badge,
-.pill-xp,
-.xp-badge,
-.badge-xp {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 700;
-  background: var(--mint);
-  color: var(--text);
-  border: 1px solid #A7F3D0;
+/* Composer */
+.composer-card,
+.input-shell {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-mint);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
 }
 
-.badge-active,
-.status-badge.active,
-.xp-badge,
-.badge-xp,
-.pill-xp {
-  background: var(--berry);
-  color: #FFFFFF;
-  border-color: #DB2777;
+.composer-input,
+input[type="text"],
+input[type="url"] {
+  background-color: var(--bg-tint-soft);
+  color: var(--ink-primary);
+  border: 1px solid var(--border-mint);
 }
 
-.badge-highlight,
-.highlight,
-.tag-lime {
-  background: var(--lime);
-  color: var(--text);
-  border-color: #84CC16;
+/* Progress Bar */
+.progress-track {
+  background-color: var(--bg-tint);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
 }
 
-/* Inline Focus Sprint Pill */
-.sprint-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  background: var(--mint);
-  color: var(--text);
-  border: 1px solid var(--emerald);
-  cursor: pointer;
+.progress-fill {
+  background: linear-gradient(90deg, var(--accent-emerald), var(--accent-lime));
+  transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.sprint-pill.is-running {
-  background: var(--lime);
-  color: var(--text);
-  border-color: #84CC16;
-  font-weight: 700;
+/* Remove Dark Slate Column Boxes */
+.column,
+.board-column,
+[data-column],
+.up-next-column,
+.mastered-column {
+  background-color: var(--bg-tint-soft) !important;
+  border: 1px solid var(--border-mint) !important;
+  border-radius: var(--radius-card);
+  color: var(--ink-primary);
 }
 
-.sprint-reset {
-  border: 0;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  padding: 0 2px;
-  font-size: 12px;
-  opacity: 0.85;
+.column-header,
+.column-title {
+  background-color: transparent !important;
+  color: var(--ink-secondary) !important;
 }
 
-/* Buttons */
-button,
-.btn {
-  font: inherit;
-  cursor: pointer;
-  border-radius: var(--radius-sm);
-  padding: 8px 14px;
-  transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+/* Cards */
+.task-card,
+.study-card,
+.mastered-card {
+  background-color: var(--bg-surface) !important;
+  color: var(--ink-primary) !important;
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
 }
 
+/* Primary Actions */
 .btn-primary,
-.recall-unlock-btn,
-button.primary {
-  background: var(--emerald);
-  color: #FFFFFF;
-  border: 1px solid var(--emerald-dark);
-  font-weight: 700;
-  box-shadow: 0 3px 0 var(--emerald-deep);
+.add-btn,
+.prove-btn,
+.unlock-btn {
+  background-color: var(--accent-emerald) !important;
+  color: #FFFFFF !important;
+  border: 1px solid var(--accent-emerald-hover) !important;
+  font-weight: 600;
 }
 
 .btn-primary:hover,
-.recall-unlock-btn:hover,
-button.primary:hover {
-  background: var(--emerald-dark);
-  transform: translateY(-1px);
+.add-btn:hover,
+.prove-btn:hover {
+  background-color: var(--accent-emerald-hover) !important;
 }
 
-.btn-ghost,
-.btn-secondary {
-  background: var(--bg);
-  color: var(--text);
-  border: 1px solid #B7E4CE;
-  font-weight: 600;
+/* Secondary Actions: Always Visible (Never Hover-Only or Solid Black) */
+.btn-secondary,
+.link-btn,
+.attach-btn,
+.edit-proof-btn,
+.reopen-btn,
+.card-actions button {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  background-color: var(--bg-tint-soft) !important;
+  color: var(--ink-primary) !important;
+  border: 1px solid var(--border-mint) !important;
 }
 
-.btn-ghost:hover,
-.btn-secondary:hover {
-  background: var(--mint);
+.task-card:hover .edit-proof-btn,
+.task-card:hover .reopen-btn,
+.mastered-card:hover .edit-proof-btn,
+.mastered-card:hover .reopen-btn {
+  opacity: 1 !important;
+  background-color: var(--bg-tint) !important;
 }
 
-/* Modals, drawers & Recall Gate */
-.modal,
-.drawer,
-.tutor-drawer,
-.recall-gate {
-  background: var(--card);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: 0 12px 32px rgba(16, 42, 34, 0.12);
+.delete-btn {
+  opacity: 1 !important;
+  background-color: #FFF1F2 !important;
+  color: #9F1239 !important;
+  border: 1px solid #FECDD3 !important;
 }
 
-.recall-gate {
-  margin-top: 10px;
-  padding: 14px;
-  border-color: var(--emerald);
-  box-shadow: none;
+/* Source & Media Chips */
+.source-pill,
+.media-pill,
+.audio-chip {
+  background-color: var(--bg-tint) !important;
+  color: var(--ink-primary) !important;
+  border: 1px solid var(--border-mint);
 }
 
-.recall-gate strong {
-  color: var(--text);
-}
-
-.recall-gate-list {
-  margin: 8px 0;
-  padding-left: 18px;
-  font-size: 13px;
-  color: var(--text);
-}
-
-.recall-gate-input,
-input,
-textarea,
-select {
-  width: 100%;
-  padding: 10px 12px;
-  border-radius: var(--radius-sm);
-  border: 1px solid #B7E4CE;
-  background: var(--bg);
-  color: var(--text);
-  font: inherit;
-}
-
-.recall-gate-input:focus,
-input:focus,
-textarea:focus,
-select:focus {
-  outline: 2px solid var(--lime);
-  border-color: var(--emerald);
-}
-
-.recall-gate-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 10px;
+/* Floating Ask Tutor Pill */
+.ask-tutor-btn,
+.tutor-fab {
+  background-color: var(--accent-berry) !important;
+  color: #FFFFFF !important;
+  border: 1px solid #DB2777 !important;
+  box-shadow: 0 10px 24px rgba(236, 72, 153, 0.28);
 }
