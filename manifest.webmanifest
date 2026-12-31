@@ -1,7 +1,7 @@
 {
   "name": "Study Desk",
   "short_name": "Study Desk",
-  "description": "Focus sprints, proof-backed learning, and Socratic AI tutoring.",
+  "description": "25-minute sprints, proof-backed mastery, due-for-review queues, and direct AI tutoring.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
