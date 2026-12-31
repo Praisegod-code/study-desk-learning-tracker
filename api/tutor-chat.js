@@ -107,7 +107,7 @@ module.exports = async function handler(req, res) {
   try {
     let response = await callGemini(
       apiKey,
-      "gemini-2.5-flash",
+      "gemini-3.8-flash",
       systemText,
       contents,
       action === "summarize_proof" ? 220 : 280,
@@ -117,7 +117,7 @@ module.exports = async function handler(req, res) {
     if (response.status === 429 || response.status === 404) {
       response = await callGemini(
         apiKey,
-        "gemini-2.0-flash",
+        "gemini-3.5-flash-lite",
         systemText,
         contents,
         action === "summarize_proof" ? 220 : 280,
